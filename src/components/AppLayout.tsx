@@ -13,6 +13,7 @@ import NotificationCenter from './social/NotificationCenter';
 import AdminPanel from './AdminPanel';
 import About from '@/pages/About';
 import Legal from '@/pages/Legal';
+import CyberNodeDashboard from '@/pages/cybernode/CyberNodeDashboard';
 import TelegramWidget from './TelegramWidget';
 import Footer from './Footer';
 import MusicSection from './MusicSection';
@@ -186,6 +187,8 @@ const AppLayout: React.FC = () => {
         return <About />;
       case 'legal':
         return <Legal />;
+      case 'cybernode':
+        return <CyberNodeDashboard />;
       case 'dashboard':
       default:
         return <Dashboard />;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabaseMain } from '@/lib/supabaseClient';
+import { supabaseMain } from '../../lib/supabaseClient';
 
 declare global {
   interface Window {

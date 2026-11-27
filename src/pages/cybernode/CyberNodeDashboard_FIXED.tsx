@@ -6,13 +6,6 @@ function formatGram(val: number): string {
   return Number(val).toFixed(6);
 }
 
-const GRAM_USD_RATE = 1.35;
-const MIN_WITHDRAWAL = 2.00;
-
-function formatGram(val: number): string {
-  return Number(val).toFixed(6);
-}
-
 export default function CyberNodeDashboard() {
   const [walletConnected, setWalletConnected] = useState(false);
   const [walletAddress, setWalletAddress] = useState('');

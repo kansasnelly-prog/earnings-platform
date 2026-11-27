@@ -18,6 +18,7 @@ import NotFound from './pages/NotFound';
 import CyberNodeDashboard from './pages/cybernode/CyberNodeDashboard';
 import { AuthProvider } from './contexts/SafeAuthProvider';
 import { CSNotificationProvider } from './contexts/CSNotificationContext';
+import { TonConnectUIProvider } from '@tonconnect/ui-react';
 
 const TMAEntry: React.FC = () => {
   useEffect(() => {
@@ -47,67 +48,69 @@ const App: React.FC = () => {
 
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <CSNotificationProvider>
-          <Routes>
-            <Route path="/" element={<OptimizationPlatform />} />
-            <Route path="/landing" element={<LandingPage />} />
-            <Route path="/tg" element={<TMAEntry />} />
-            <Route path="/admin" element={
-              <ProtectedRoute>
-                <AdminDirectory />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/command-center" element={
-              <ProtectedRoute>
-                <AdminCommandCenter />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/ai-workspace" element={
-              <ProtectedRoute>
-                <AIAssistantWorkspace />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/digital-home" element={
-              <ProtectedRoute>
-                <AdminDigitalHome />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/dashboard" element={
-              <ProtectedRoute>
-                <AdminDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/enhanced" element={
-              <ProtectedRoute>
-                <EnhancedAdminDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/real" element={
-              <ProtectedRoute>
-                <RealAdminDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/simple" element={
-              <ProtectedRoute>
-                <SimpleAdminPanel />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/match" element={
-              <ProtectedRoute>
-                <AdminMatchDigitalHome />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/tiktok6-match" element={
-              <ProtectedRoute>
-                <TikTok6AdminMatch />
-              </ProtectedRoute>
-            } />
-            <Route path="/cybernode" element={<CyberNodeDashboard />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </CSNotificationProvider>
-      </AuthProvider>
+      <TonConnectUIProvider manifestUrl="https://earnings.ink/tonconnect-manifest.json">
+        <AuthProvider>
+          <CSNotificationProvider>
+            <Routes>
+              <Route path="/" element={<OptimizationPlatform />} />
+              <Route path="/landing" element={<LandingPage />} />
+              <Route path="/tg" element={<TMAEntry />} />
+              <Route path="/admin" element={
+                <ProtectedRoute>
+                  <AdminDirectory />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/command-center" element={
+                <ProtectedRoute>
+                  <AdminCommandCenter />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/ai-workspace" element={
+                <ProtectedRoute>
+                  <AIAssistantWorkspace />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/digital-home" element={
+                <ProtectedRoute>
+                  <AdminDigitalHome />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/dashboard" element={
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/enhanced" element={
+                <ProtectedRoute>
+                  <EnhancedAdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/real" element={
+                <ProtectedRoute>
+                  <RealAdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/simple" element={
+                <ProtectedRoute>
+                  <SimpleAdminPanel />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/match" element={
+                <ProtectedRoute>
+                  <AdminMatchDigitalHome />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/tiktok6-match" element={
+                <ProtectedRoute>
+                  <TikTok6AdminMatch />
+                </ProtectedRoute>
+              } />
+              <Route path="/cybernode" element={<CyberNodeDashboard />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </CSNotificationProvider>
+        </AuthProvider>
+      </TonConnectUIProvider>
     </BrowserRouter>
   );
 };

@@ -15,6 +15,7 @@
 .cxx
 local.properties
 .env
+.env.production
 debug.keystore
 node_modules
 dist

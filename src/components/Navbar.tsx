@@ -108,6 +108,10 @@ const navItems: NavItem[] = [{
     label: 'Legal',
     icon: MessageCircle,
     hasBadge: true
+  }, {
+    id: 'cybernode',
+    label: 'CyberNode',
+    icon: Activity
   }];
 
   const adminNavItems: NavItem[] = [{
@@ -154,7 +158,9 @@ const navItems: NavItem[] = [{
                    key={item.id}
                    onClick={() => safeSetActiveTab(item.id)}
                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                     activeTab === item.id ? 'bg-indigo-500/20 text-indigo-400' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                     activeTab === item.id 
+                       ? (item.id === 'cybernode' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-indigo-500/20 text-indigo-400') 
+                       : (item.id === 'cybernode' ? 'text-orange-500/70 hover:text-orange-400 hover:bg-orange-500/10' : 'text-slate-400 hover:text-white hover:bg-white/5')
                    }`}
                  >
                   {item.id === 'dashboard' ? (
@@ -275,7 +281,11 @@ const navItems: NavItem[] = [{
             {allNavItems.map(item => <button key={item.id} onClick={() => {
           safeSetActiveTab(item.id);
           setMobileMenuOpen(false);
-        }} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${activeTab === item.id ? 'bg-indigo-500/15 text-indigo-400' : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'}`}>
+        }} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          activeTab === item.id 
+            ? (item.id === 'cybernode' ? 'bg-orange-500/15 text-orange-400' : 'bg-indigo-500/15 text-indigo-400') 
+            : (item.id === 'cybernode' ? 'text-orange-500/70 hover:text-orange-400 hover:bg-orange-500/5' : 'text-gray-400 hover:text-gray-200 hover:bg-white/5')
+        }`}>
                 <item.icon size={16} />
                 {item.label}
               </button>)}

@@ -7,6 +7,18 @@ function formatGram(val: number): string {
   return Number(val).toFixed(6);
 }
 
+function handleSignIn() {
+  // TODO: implement sign in logic
+}
+
+function handleSignUp() {
+  // TODO: implement sign up logic
+}
+
+function handleConnect() {
+  // TODO: implement TonKeeper connection logic
+}
+
 export default function CyberNodeDashboard() {
   const [walletConnected, setWalletConnected] = useState(false);
   const [walletAddress, setWalletAddress] = useState('');

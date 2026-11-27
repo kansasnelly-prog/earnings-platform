@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, BarChart3, CircleDollarSign, Clock3, Eye, MousePointerClick, RefreshCw } from 'lucide-react';
-import { supabaseMain } from '@/lib/supabaseClient';
+import { supabaseMain } from '../../lib/supabaseClient';
 import { useAppContext } from '@/contexts/AppContext';
 
 type EarningRow = { reward_amount: number | null; reward_currency: string | null; status: string | null; created_at: string };

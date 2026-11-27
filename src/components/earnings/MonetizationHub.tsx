@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabaseMain } from '@/lib/supabaseClient';
+import { supabaseMain } from '../../lib/supabaseClient';
 import { useAppContext } from '@/contexts/AppContext';
 import { toast } from 'sonner';
 import { Zap, Star, Wallet, TrendingUp, Play, Gift, Shield, Coins, Film, MessageSquare, Share2, Heart, ShoppingCart, BarChart3, Landmark, Bot, Crown, Globe, Radio, DollarSign } from 'lucide-react';

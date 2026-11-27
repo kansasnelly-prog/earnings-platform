@@ -8,7 +8,7 @@ import ProductCatalogManager from '../components/admin/ProductCatalogManager';
 import TikTok6AdminMatch from '../components/admin/TikTok6AdminMatch';
 import AdminControls from '../components/admin/AdminControls';
 import PlatformSwitch from '../components/PlatformSwitch';
-import { Button } from '@/components/ui/button';
+import { Button } from '../components/ui/button';
 import { LayoutDashboard, Users, Settings, Key, ArrowDownToLine, Package, Heart } from 'lucide-react';
 
 // ===========================================

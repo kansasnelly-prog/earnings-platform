@@ -1263,4 +1263,9 @@ You are an expert developer operating under strict token and execution speed con
 2. Never launch long-running builds or servers directly in the foreground; always run them detached so the terminal never deadlocks or hangs.
 3. Update `.clinerules` with these guidelines, then acknowledge when saved.
 # ==============================================================================
+# NDUNAKA2028 BUILD & FEATURE GUARDRAILS
 
+10. Fix path alias (`@/`) issues centrally in `vite.config.ts` (using `fileURLToPath` and `URL` from `node:url`) and `tsconfig.json` rather than running bulk search-and-replace scripts or manually rewriting dozens of individual UI components.
+11. Keep terminal commands simple and direct—avoid multi-line PowerShell loops, `foreach` blocks, `Get-Content .`, or complex output redirection chains.
+12. Do not break or alter CyberNode (`CyberNodeDashboard.tsx`, `Navbar.tsx`, `public/tonconnect-manifest.json`, `public/icon-180.png`), TON Connect wallet flows, user balance logic, or admin dashboard functionality.
+13. Verify progress with a direct `npm run build` and focus fixes on errors that block the production build.

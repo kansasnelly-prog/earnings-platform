@@ -22,8 +22,13 @@ const EarningsMatrix: React.FC = () => {
   useEffect(() => {
     load();
     if (!user?.id) return;
-    const channel = supabaseMain.channel(`earnings-matrix-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'user_earnings', filter: `user_id=eq.${user.id}` }, load).subscribe();
-    return () => { void supabaseMain.removeChannel(channel); };
+    let channel: any;
+    try {
+      channel = supabaseMain.channel(`earnings-matrix-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'user_earnings', filter: `user_id=eq.${user.id}` }, load).subscribe();
+    } catch (e) {
+      console.warn('[EarningsMatrix] Realtime subscription unavailable:', e);
+    }
+    return () => { if (channel) { void supabaseMain.removeChannel(channel); } };
   }, [user?.id]);
 
   const metrics = useMemo(() => {

@@ -87,6 +87,9 @@ export default function CyberNodeDashboard() {
     userId: string | null;
     connectedAt: string | null;
   } | null>(null);
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const [nodeActionPending, setNodeActionPending] = useState(false);
+  const [nodeActionResult, setNodeActionResult] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
 
   // Load state from localStorage
   useEffect(() => {
@@ -313,6 +316,40 @@ export default function CyberNodeDashboard() {
       );
     }
   }, [userAddress, minedBalance, unlockTime, PAYOUT_ENDPOINT_URL]);
+
+  const handleManageNode = useCallback((node: { name: string; power: string; cost: string; status: string; color: string }) => {
+    if (nodeActionPending) return;
+    setSelectedNode(node.name);
+    setNodeActionResult(null);
+
+    if (node.status === 'Active') {
+      setNodeActionPending(true);
+      // Simulate node management action (activate monitoring, view stats)
+      setTimeout(() => {
+        setNodeActionPending(false);
+        setNodeActionResult({ message: `${node.name} management panel opened (${node.power}, active)`, type: 'info' });
+      }, 600);
+      return;
+    }
+
+    if (node.status === 'Upgrade') {
+      const cost = Number(node.cost.replace(/[^0-9.]/g, ''));
+      if (minedBalance < cost) {
+        setNodeActionResult({ message: `Insufficient balance: need ${cost} TON, have ${minedBalance.toFixed(2)}`, type: 'error' });
+        return;
+      }
+      setNodeActionPending(true);
+      setTimeout(() => {
+        setNodeActionPending(false);
+        setMinedBalance(prev => prev - cost);
+        setNodeActionResult({ message: `${node.name} upgraded successfully! Power: ${node.power}`, type: 'success' });
+      }, 800);
+      return;
+    }
+
+    // Locked nodes
+    setNodeActionResult({ message: `${node.name} is locked. Upgrade previous tier first.`, type: 'error' });
+  }, [nodeActionPending, minedBalance]);
 
   const subTabs = [
     { id: 'miner', label: 'Miner', icon: Cpu },
@@ -549,11 +586,20 @@ export default function CyberNodeDashboard() {
                     <span className="text-gray-500 uppercase">Cost:</span>
                     <span className="text-white">{node.cost}</span>
                   </div>
-                  <button className="w-full py-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-bold transition-all border border-white/5 uppercase tracking-widest">
-                    Manage Node
+                  <button
+                    className="w-full py-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-bold transition-all border border-white/5 uppercase tracking-widest"
+                    onClick={() => handleManageNode(node)}
+                  >
+                    {node.status === 'Active' ? 'MANAGE NODE' : node.status === 'Upgrade' ? 'UPGRADE NODE' : 'MANAGE NODE'}
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {nodeActionResult && (
+            <div className={`mt-4 p-3 rounded-lg border text-[10px] font-bold ${nodeActionResult.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : nodeActionResult.type === 'error' ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'}`}>
+              {nodeActionResult.message}
             </div>
           )}
 

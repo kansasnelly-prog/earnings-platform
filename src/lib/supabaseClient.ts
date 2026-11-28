@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-// supabaseMain: User accounts, task metrics, front-end balances
+// supabaseMain: User accounts, task metrics, front-end balances (primary auth client)
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 export const supabaseMain = createClient(supabaseUrl, supabaseAnonKey, {
@@ -35,15 +35,17 @@ export const supabaseMain = createClient(supabaseUrl, supabaseAnonKey, {
   }
 });
 
-// supabaseVault: Monetization logs, Solana yield splitting, Telegram webhooks
+// supabaseVault: Monetization logs, Solana yield splitting, Telegram webhooks.
+// Non-auth client: autoRefreshToken and detectSessionInUrl disabled to avoid
+// duplicate GoTrueClient instances and refresh-token loops against supabaseMain.
 const vaultUrl = import.meta.env.VITE_SUPABASE_VAULT_URL || supabaseUrl;
 const vaultAnonKey = import.meta.env.VITE_SUPABASE_VAULT_ANON_KEY || supabaseAnonKey;
 export const supabaseVault = createClient(vaultUrl, vaultAnonKey, {
   auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    storageKey: 'supabase.auth.token',
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    storageKey: 'supabase.auth.token.vault',
     storage: typeof window !== 'undefined' ? window.localStorage : undefined,
     flowType: 'pkce',
     debug: false,

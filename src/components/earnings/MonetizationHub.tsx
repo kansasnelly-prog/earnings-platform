@@ -86,10 +86,14 @@ const MonetizationHub: React.FC = () => {
       ]);
 
       if (strategiesRes.error) throw strategiesRes.error;
-      if (earningsRes.error) throw earningsRes.error;
-
       setStrategies(strategiesRes.data || []);
-      setEarnings(earningsRes.data || []);
+
+      if (earningsRes.error) {
+        console.warn('[MonetizationHub] user_earnings table unavailable:', earningsRes.error.message);
+        setEarnings([]);
+      } else {
+        setEarnings(earningsRes.data || []);
+      }
 
       const totals = (earningsRes.data || []).reduce(
         (acc, e) => {

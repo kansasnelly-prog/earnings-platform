@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import { X, Mail, Phone, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 const AuthModal: React.FC = () => {

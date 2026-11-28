@@ -1,5 +1,5 @@
-import { supabase } from '@/lib/supabase';
-import { toast } from '@/components/ui/use-toast';
+import { supabase } from './supabase';
+import { toast } from '../components/ui/use-toast';
 
 function safeUnsubscribe(channel: any, label: string) {
   if (!channel) {

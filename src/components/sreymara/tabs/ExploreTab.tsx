@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import GlitterBlock from '../GlitterBlock';
-import { useTabNavigation } from '@/contexts/TabNavigationContext';
+import { useTabNavigation } from '../../../contexts/TabNavigationContext';
 
 const ExploreTab: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');

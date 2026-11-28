@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useAppContext } from '../contexts/AppContext';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
 import { AlertTriangle, Clock, CheckCircle, Lock, MessageCircle, Sparkles, X, Package } from 'lucide-react';
 import { Phase2Checkpoint as CheckpointType } from '@/services/supabaseService';
 

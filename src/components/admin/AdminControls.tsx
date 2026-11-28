@@ -18,10 +18,10 @@ import {
   Plus,
   Minus
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { SupabaseService } from '@/services/supabaseService';
+import { supabase } from '../../lib/supabase';
+import { SupabaseService } from '../../services/supabaseService';
 import { TELEGRAM_CONFIG } from '../../config/telegram';
-import { sendTelegramNotification } from '@/lib/realtime';
+import { sendTelegramNotification } from '../../lib/realtime';
 
 interface AdminControlsProps {
   onRefresh: () => void;

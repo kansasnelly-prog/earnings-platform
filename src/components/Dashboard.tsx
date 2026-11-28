@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
-import { useCSNotification } from '@/contexts/CSNotificationContext';
-import { supabase } from '@/lib/supabase';
+import { useAppContext } from '../contexts/AppContext';
+import { useCSNotification } from '../contexts/CSNotificationContext';
+import { supabase } from '../lib/supabase';
 import { DollarSign, Zap, Award, Wallet, ArrowDownToLine, TrendingUp, CheckCircle, Clock, Lock, ArrowRight, BarChart3, Target, GraduationCap, Star, MessageCircle, AlertTriangle, Home, Play, FileText, Headphones } from 'lucide-react';
 import DailyBonusCompact from './DailyBonus';
 import CombinationOrderModal from './CombinationOrderModal';
@@ -10,7 +10,7 @@ import CSSelectionModal from './CSSelectionModal';
 import ExecutiveTVPanel from './ExecutiveTVPanel';
 import MusicSection from './MusicSection';
 import EarningsMatrix from './EarningsMatrix';
-import { openSmartLink } from '@/utils/smartLink';
+import { openSmartLink } from '../utils/smartLink';
 
 const Dashboard: React.FC = () => {
   const context = useAppContext();

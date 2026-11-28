@@ -26,6 +26,7 @@ const ROUTES = {
   'webhooks/telegram-stars': './webhooks/telegram-stars.js',
   'webhooks/ton': './webhooks/ton.js',
   'withdrawals/cinema': './withdrawals/cinema.js',
+  'payout/ton': './payout/ton.js',
 };
 
 const BASE_DIR = path.join(__dirname, '..', 'vercel-api');

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
-import { useCSNotification } from '@/contexts/CSNotificationContext';
+import { useAppContext } from '../contexts/AppContext';
+import { useCSNotification } from '../contexts/CSNotificationContext';
 import { X, Send, MessageCircle, ExternalLink, RefreshCw, Lock, Unlock, Clock, Paperclip, X as XIcon, FileText, Image as ImageIcon } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { toast } from '@/components/ui/use-toast';
+import { supabase } from '../lib/supabase';
+import { toast } from './ui/use-toast';
 
 interface Message {
   id: string;

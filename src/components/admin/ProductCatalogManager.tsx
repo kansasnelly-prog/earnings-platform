@@ -23,11 +23,11 @@ import {
   Calendar
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import ProductCatalogService, { Product } from '@/services/productCatalogService';
+import ProductCatalogService, { Product } from '../../services/productCatalogService';
 import ImageUpload from './ImageUpload';
 
 const ProductCatalogManager: React.FC = () => {

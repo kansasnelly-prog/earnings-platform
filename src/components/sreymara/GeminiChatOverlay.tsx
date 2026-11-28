@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import GlitterBlock from './GlitterBlock';
-import TelegramExecutiveAlertService from '@/services/telegramExecutiveAlertService';
+import TelegramExecutiveAlertService from '../../services/telegramExecutiveAlertService';
 
 type ChatRole = 'user' | 'assistant';
 

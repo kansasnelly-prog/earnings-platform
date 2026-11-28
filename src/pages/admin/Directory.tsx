@@ -1,8 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, ArrowDownToLine, Settings, Key, UsersRound, BarChart3, Megaphone, Radio, Film, Shield, Bot, Globe, Activity, Zap } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Button } from '../ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
 import { supabase } from '../../lib/supabase';
 
 const AdminDirectory: React.FC = () => {

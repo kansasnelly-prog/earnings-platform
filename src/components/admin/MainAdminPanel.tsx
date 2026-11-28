@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../../lib/supabase';
 import { toast } from '@/components/ui/use-toast';
 import {
   LayoutDashboard, Users, ArrowDownToLine, RefreshCw, Shield, ChevronLeft,
@@ -9,8 +9,8 @@ import {
   ChevronDown, ChevronRight, Megaphone, Radio, Film, Globe, Zap
 } from 'lucide-react';
 import AdminMatchDigitalHome from '../../pages/admin-match';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Button } from '../ui/button';
 import { Badge } from '@/components/ui/badge';
 import AdminControls from './AdminControls';
 import ProductCatalogManager from './ProductCatalogManager';
@@ -19,7 +19,7 @@ import AdminPasswordReset from './AdminPasswordReset';
 import AdminCommandDeck from './AdminCommandDeck';
 import GeminiCommandCenter from './GeminiStudioCommand';
 import CinemaTelemetryPanel from './CinemaTelemetryPanel';
-import MonetizationHub from '@/components/earnings/MonetizationHub';
+import MonetizationHub from '../earnings/MonetizationHub';
 
 
 interface RealUser {

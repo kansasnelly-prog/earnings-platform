@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { soraQueue, SoraJob } from '@/services/cinema/soraQueue';
+import { soraQueue, SoraJob } from '../../services/cinema/soraQueue';
 import { LivePhantomSyncWidget } from './LivePhantomSyncWidget';
 import { ExecutiveMediaStudio } from './ExecutiveMediaStudio';
 import { LiveVoiceController } from './LiveVoiceController';

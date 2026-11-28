@@ -1,6 +1,6 @@
 import React from 'react';
 import { Shield, Users, TrendingUp, Award, Globe, Clock, CheckCircle, Star, Target, Zap } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 
 const About: React.FC = () => {
   const stats = [

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Search, Key, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from '@/components/ui/use-toast';
-import { supabase } from '@/lib/supabase';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { toast } from '../ui/use-toast';
+import { supabase } from '../../lib/supabase';
 
 interface User {
   id: string;

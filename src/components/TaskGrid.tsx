@@ -1,17 +1,17 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
-import { useCSNotification } from '@/contexts/CSNotificationContext';
+import { useAppContext } from '../contexts/AppContext';
+import { useCSNotification } from '../contexts/CSNotificationContext';
 import { CheckCircle, Lock, Zap, Loader2, DollarSign, Award, Star, ShoppingBag, Send, Package, Headphones, AlertTriangle, MessageCircle, ArrowRight, Plus, Sparkles, Crown, GraduationCap, Trophy, Badge } from 'lucide-react';
 import DailyBonus from './DailyBonus';
 import Phase2Checkpoint from './Phase2Checkpoint';
 import ExpandableDropdown from './ExpandableDropdown';
 import CustomerService from './CustomerService';
-import { toast } from '@/components/ui/use-toast';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import ProductCatalogService, { Product } from '@/services/productCatalogService';
-import { SupabaseService } from '@/services/supabaseService';
-import { supabase } from '@/lib/supabase';
+import { toast } from './ui/use-toast';
+import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import ProductCatalogService, { Product } from '../services/productCatalogService';
+import { SupabaseService } from '../services/supabaseService';
+import { supabase } from '../lib/supabase';
 
 
 

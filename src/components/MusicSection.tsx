@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Disc3, Download, Headphones, Music2, Radio, ShieldCheck, Upload, Users, WalletCards } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { useAppContext } from '@/contexts/AppContext';
-import { toast } from '@/components/ui/use-toast';
+import { supabase } from '../lib/supabase';
+import { useAppContext } from '../contexts/AppContext';
+import { toast } from './ui/use-toast';
 
 const earningRoutes = [
   ['Streaming royalties', 'Collect eligible royalties from supported DSPs.', Headphones],

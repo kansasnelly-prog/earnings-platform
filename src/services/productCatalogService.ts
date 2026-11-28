@@ -3,7 +3,7 @@
 // Training: 45 products | Personal: 35 products
 // ===========================================
 
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 import { RealtimeChannel } from '@supabase/supabase-js';
 
 export interface Product {

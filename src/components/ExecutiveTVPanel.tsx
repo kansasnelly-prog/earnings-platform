@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import { DollarSign, Wallet } from 'lucide-react';
 import './ExecutiveVisuals.css';
 
@@ -93,6 +93,15 @@ const ExecutiveTVPanel: React.FC = () => {
   // Executive Solana Vault: COLLAPSED by default so the vault stays compact until the user taps "Show".
   const [vaultCollapsed, setVaultCollapsed] = useState<boolean>(true);
   const [copyStatus, setCopyStatus] = useState<string>('');
+
+  // TON Vault (Tonkeeper) UI bindings. The vault JSX references `address`, `tonBalance` and
+  // `refreshBalance`, but they were never declared, so expanding the vault threw
+  // "ReferenceError: address is not defined". Derive them from existing state so the vault
+  // renders and the withdraw button gating stays consistent with handleWithdrawal (which uses
+  // walletAddress + balance). No payout/business logic is changed here.
+  const address = walletAddress;
+  const tonBalance: string | null = balance > 0 ? balance.toString() : null;
+  const refreshBalance = useCallback(() => { void refreshUser(); }, [refreshUser]);
 
   // iFrame-safe clipboard copy with document.execCommand('copy') fallback
   const safeCopyToClipboard = useCallback(async (text: string) => {

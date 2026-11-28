@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
-import TelegramExecutiveAlertService from '@/services/telegramExecutiveAlertService';
+import TelegramExecutiveAlertService from '../services/telegramExecutiveAlertService';
 
 interface YieldState {
   activeStreamId: string | null;

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import { User, Mail, Phone, Award, Copy, CheckCircle, Calendar, TrendingUp, DollarSign, Zap, Shield, LogOut, Wallet, X, AlertTriangle, Download, Smartphone } from 'lucide-react';
-import { toast } from '@/components/ui/use-toast';
+import { toast } from './ui/use-toast';
 import TaskHistory from './TaskHistory';
-import { supabase } from '@/lib/supabase';
-import { sendTelegramNotification } from '@/utils/telegramHelper';
+import { supabase } from '../lib/supabase';
+import { sendTelegramNotification } from '../utils/telegramHelper';
 import { Connection, PublicKey } from '@solana/web3.js';
 
 const ProfileSection: React.FC = () => {

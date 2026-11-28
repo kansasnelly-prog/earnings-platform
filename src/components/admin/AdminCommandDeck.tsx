@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Send, Zap, Lock, Database, Globe, MessageSquare, Shield } from 'lucide-react';
-import { toast } from '@/components/ui/use-toast';
-import { TikTokShopPurifiedEngine } from '@/services/tiktokShopService';
+import { toast } from '../ui/use-toast';
+import { TikTokShopPurifiedEngine } from '../../services/tiktokShopService';
 
 const AdminCommandDeck: React.FC = () => {
   const [mintingActive, setMintingActive] = useState(false);

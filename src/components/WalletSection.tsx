@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import { Wallet, Copy, CheckCircle, Plus, Shield, AlertCircle, Loader2, ExternalLink, History, DollarSign, ArrowUpRight, TrendingUp, ArrowDown } from 'lucide-react';
-import { toast } from '@/components/ui/use-toast';
+import { toast } from './ui/use-toast';
 import TransactionHistory from './TransactionHistory';
 import { type WalletState } from '@/contexts/AppContext';
-import { sendTelegramNotification } from '@/utils/telegramHelper';
-import TonConnectButton from '@/components/TonConnectButton';
+import { sendTelegramNotification } from '../utils/telegramHelper';
+import TonConnectButton from './TonConnectButton';
 
 const WALLET_TYPES = [
   { value: 'USDT-TRC20', label: 'USDT (TRC20)', network: 'Tron Network' },

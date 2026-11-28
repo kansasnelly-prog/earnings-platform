@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Shield, FileText, Users, Award, CheckCircle, Lock, Eye } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 
 const Legal: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('terms');

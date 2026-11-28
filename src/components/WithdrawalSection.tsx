@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import { ArrowDownToLine, AlertCircle, CheckCircle, Clock, XCircle, Loader2, DollarSign, Wallet, History, Lock, Wallet2, ArrowRight } from 'lucide-react';
 import { sendTelegramLoginAlert } from '@/services/TelegramNotifier';
 

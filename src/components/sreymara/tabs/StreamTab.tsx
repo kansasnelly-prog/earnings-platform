@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import GlitterBlock from '../GlitterBlock';
-import { useLiveStreams } from '@/hooks/useSreymaraRealtime';
-import { useYieldStream } from '@/contexts/YieldStreamContext';
+import { useLiveStreams } from '../../../hooks/useSreymaraRealtime';
+import { useYieldStream } from '../../../contexts/YieldStreamContext';
 
 type StreamSubTab = 'following' | 'foryou' | 'latest';
 

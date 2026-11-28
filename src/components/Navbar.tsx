@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAppContext } from '@/contexts/AppContext';
-import { useCSNotification } from '@/contexts/CSNotificationContext';
-import { LogOut, User, ChevronDown, Zap, Home, LayoutDashboard, Wallet, ArrowDownToLine, UserCircle, Menu, X, Shield, MessageCircle, ExternalLink, RefreshCw, Badge, Settings, BarChart3, Film, LucideIcon, Crown, Music2 } from 'lucide-react';
+import { useAppContext } from '../contexts/AppContext';
+import { useCSNotification } from '../contexts/CSNotificationContext';
+import { Activity, LogOut, User, ChevronDown, Zap, Home, LayoutDashboard, Wallet, ArrowDownToLine, UserCircle, Menu, X, Shield, MessageCircle, ExternalLink, RefreshCw, Badge, Settings, BarChart3, Film, LucideIcon, Crown, Music2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,

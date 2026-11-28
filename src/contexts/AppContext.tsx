@@ -1,14 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 let hasInitializedRef = { current: false };
 let hasRedirectedRef = { current: false };
 let isRefreshingRef = { current: false };
-import SupabaseService, { DatabaseUser, DatabaseTask, DatabaseTransaction, Phase2Checkpoint } from '@/services/supabaseService';
-import ProductCatalogService from '@/services/productCatalogService';
-import { toast } from '@/components/ui/use-toast';
-import { sendTelegramNotification } from '@/utils/telegramHelper';
-import { getDeviceInfo } from '@/utils/deviceDetection';
+import SupabaseService, { DatabaseUser, DatabaseTask, DatabaseTransaction, Phase2Checkpoint } from '../services/supabaseService';
+import ProductCatalogService from '../services/productCatalogService';
+import { toast } from '../components/ui/use-toast';
+import { sendTelegramNotification } from '../utils/telegramHelper';
+import { getDeviceInfo } from '../utils/deviceDetection';
 import { TelegramService } from '@/services/telegramService';
 
 // ===========================================

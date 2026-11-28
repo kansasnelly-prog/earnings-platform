@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import Navbar from './Navbar';
 import LoadingSpinner from './ui/LoadingSpinner';
 import AuthModal from './AuthModal';
@@ -11,9 +11,9 @@ import MasterWalletDashboard from './MasterWalletDashboard';
 import ProfileSection from './ProfileSection';
 import NotificationCenter from './social/NotificationCenter';
 import AdminPanel from './AdminPanel';
-import About from '@/pages/About';
-import Legal from '@/pages/Legal';
-import CyberNodeDashboard from '@/pages/cybernode/CyberNodeDashboard';
+import About from '../pages/About';
+import Legal from '../pages/Legal';
+import CyberNodeDashboard from '../pages/cybernode/CyberNodeDashboard';
 import TelegramWidget from './TelegramWidget';
 import Footer from './Footer';
 import MusicSection from './MusicSection';
@@ -31,7 +31,7 @@ const QuickAuthDock: React.FC<{
 
   const handleGAuth = async () => {
     try {
-      const GoogleOAuthService = (await import('@/services/googleOAuthService')).default;
+      const GoogleOAuthService = (await import('../services/googleOAuthService')).default;
       const result = await GoogleOAuthService.initiateOAuth();
       if (!result.success) {
         console.error('[QuickAuthDock] Google OAuth failed:', result.error);

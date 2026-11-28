@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import HomeTab from '../../sreymara/tabs/HomeTab';
-import ExploreTab from '../../sreymara/tabs/ExploreTab';
-import LiveTab from '../../sreymara/tabs/LiveTab';
-import ActiveTab from '../../sreymara/tabs/ActiveTab';
-import StreamTab from '../../sreymara/tabs/StreamTab';
-import SolanaGathering from '../../sreymara/SolanaGathering';
-import AIEditorToolbar from '../../sreymara/AIEditorToolbar';
-import GeminiChatOverlay from '../../sreymara/GeminiChatOverlay';
+import HomeTab from '../sreymara/tabs/HomeTab';
+import ExploreTab from '../sreymara/tabs/ExploreTab';
+import LiveTab from '../sreymara/tabs/LiveTab';
+import ActiveTab from '../sreymara/tabs/ActiveTab';
+import StreamTab from '../sreymara/tabs/StreamTab';
+import SolanaGathering from '../sreymara/SolanaGathering';
+import AIEditorToolbar from '../sreymara/AIEditorToolbar';
+import GeminiChatOverlay from '../sreymara/GeminiChatOverlay';
 import { YieldStreamProvider } from '../../contexts/YieldStreamContext';
 import { TabNavigationProvider, useTabNavigation } from '../../contexts/TabNavigationContext';
 

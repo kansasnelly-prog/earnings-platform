@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useAppContext } from '@/contexts/AppContext';
+import { supabase } from '../../lib/supabase';
+import { useAppContext } from '../../contexts/AppContext';
 
 interface Notification {
   id: string;

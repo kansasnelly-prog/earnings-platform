@@ -15,7 +15,13 @@ import {
   TrendingUp,
   Server,
   Lock,
-  Unlock
+  Unlock,
+  RefreshCw,
+  AlertTriangle,
+  Link,
+  CheckCircle2,
+  Send,
+  Monitor,
 } from 'lucide-react';
 import { 
   TonConnectButton, 
@@ -24,12 +30,35 @@ import {
   useTonWallet 
 } from '@tonconnect/ui-react';
 
+import StakingDashboard from '../../components/StakingDashboard';
+
 // Constants
 const UNLOCK_DURATION = 20 * 60 * 1000; // 20 minutes in ms
 const TICK_RATE = 0.000145; // GRAM per second
 const GRAM_USD_RATE = 1.35;
 
-type SubTab = 'miner' | 'nodes' | 'mlm';
+// Public (non-secret) payout API URL for real TON on-chain withdrawals.
+// The server-side signing key/mnemonic never touches the frontend.
+const PAYOUT_ENDPOINT_URL = (import.meta.env as { VITE_PAYOUT_ENDPOINT_URL?: string })?.VITE_PAYOUT_ENDPOINT_URL || '';
+
+type WithdrawalRecord = {
+  id: string;
+  amount: number;
+  asset: string;
+  destinationAddress: string;
+  status: 'submitting' | 'confirmed' | 'failed' | 'unconfigured';
+  timestamp: string;
+  txHash?: string | null;
+  explorerUrl?: string | null;
+  error?: string | null;
+  mintedAmount?: number | null;
+  netAmount?: number | null;
+  feeBreakdown?: any;
+};
+
+type WithdrawState = 'idle' | 'submitting' | 'confirmed' | 'failed' | 'unconfigured';
+
+type SubTab = 'miner' | 'nodes' | 'mlm' | 'staking';
 
 export default function CyberNodeDashboard() {
   const userAddress = useTonAddress();
@@ -42,6 +71,22 @@ export default function CyberNodeDashboard() {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [isMining, setIsMining] = useState(true);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [withdrawState, setWithdrawState] = useState<WithdrawState>('idle');
+  const [txHash, setTxHash] = useState<string | null>(null);
+  const [explorerUrl, setExplorerUrl] = useState<string | null>(null);
+  const [payoutReceipt, setPayoutReceipt] = useState<{
+    netAmount?: number | null;
+    mintedAmount?: number | null;
+    feeBreakdown?: any;
+  } | null>(null);
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const [withdrawActivity, setWithdrawActivity] = useState<WithdrawalRecord[]>([]);
+  const [earningSession, setEarningSession] = useState<{
+    active: boolean;
+    walletAddress: string | null;
+    userId: string | null;
+    connectedAt: string | null;
+  } | null>(null);
 
   // Load state from localStorage
   useEffect(() => {
@@ -57,13 +102,57 @@ export default function CyberNodeDashboard() {
         } else {
           setUnlockTime(null);
         }
-      } else if (!savedUnlockTime && parseFloat(savedBalance || '0') > 0) {
-        // If we have balance but no unlock time, start one
-        const newUnlock = Date.now() + UNLOCK_DURATION;
-        setUnlockTime(newUnlock);
-        localStorage.setItem(`cybernode_unlock_${userAddress}`, newUnlock.toString());
-      }
+    } else if (!savedUnlockTime && parseFloat(savedBalance || '0') > 0) {
+      // If we have balance but no unlock time, start one
+      const newUnlock = Date.now() + UNLOCK_DURATION;
+      setUnlockTime(newUnlock);
+      localStorage.setItem(`cybernode_unlock_${userAddress}`, newUnlock.toString());
     }
+    }
+  }, [userAddress]);
+
+  // Persist and rehydrate withdrawal activity ledger keyed by connected Keeper address.
+  useEffect(() => {
+    if (!userAddress) return;
+    try {
+      const raw = localStorage.getItem(`cybernode_withdrawals_${userAddress}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setWithdrawActivity(parsed);
+      }
+    } catch {}
+  }, [userAddress]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`cybernode_withdrawals_${userAddress}`, JSON.stringify(withdrawActivity));
+    } catch {}
+  }, [withdrawActivity, userAddress]);
+
+  // Connect-triggered active earning session tied to the connected Keeper wallet address / user id.
+  // No funds are fabricated: this only marks the session as active for honest earning/claim gating.
+  useEffect(() => {
+    if (!userAddress) {
+      if (earningSession?.active) setEarningSession(null);
+      return;
+    }
+    setEarningSession({
+      active: true,
+      walletAddress: userAddress,
+      userId: userAddress,
+      connectedAt: new Date().toISOString(),
+    });
+    setTransactions(prev => [
+      {
+        id: `session_${Date.now()}`,
+        type: 'session',
+        status: 'completed',
+        description: `Active earning session started for Keeper wallet ${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`,
+        timestamp: new Date().toISOString(),
+        amount: 0,
+      },
+      ...prev,
+    ]);
   }, [userAddress]);
 
   // Persist balance
@@ -108,34 +197,128 @@ export default function CyberNodeDashboard() {
 
   const handleWithdraw = useCallback(async () => {
     if (!userAddress || minedBalance <= 0 || unlockTime) return;
-    
-    // In a real app, this would trigger a TON transaction or a backend request
-    // For now, we simulate the withdrawal
-    const tx = {
-      id: Math.random().toString(36).substring(7),
+
+    // Honest gate: no real payout endpoint configured -> never pretend a broadcast happened.
+    if (!PAYOUT_ENDPOINT_URL) {
+      setWithdrawState('unconfigured');
+      setWithdrawError(
+        'Real TON payouts are not configured. Set VITE_PAYOUT_ENDPOINT_URL on the backend/edge signer to enable withdrawals to your Keeper wallet.',
+      );
+      const record: WithdrawalRecord = {
+        id: `wd_${Date.now()}`,
+        amount: minedBalance,
+        asset: 'TON',
+        destinationAddress: userAddress,
+        status: 'unconfigured',
+        timestamp: new Date().toISOString(),
+        error: 'Payout endpoint not configured',
+      };
+      setWithdrawActivity(prev => [record, ...prev]);
+      setTransactions(prev => [{ ...record, type: 'withdrawal', status: 'failed', description: 'TON payout endpoint not configured' }, ...prev]);
+      return;
+    }
+
+    setWithdrawState('submitting');
+    setTxHash(null);
+    setExplorerUrl(null);
+    setWithdrawError(null);
+
+    const record: WithdrawalRecord = {
+      id: `wd_${Date.now()}`,
       amount: minedBalance,
-      status: 'pending',
+      asset: 'TON',
+      destinationAddress: userAddress,
+      status: 'submitting',
       timestamp: new Date().toISOString(),
-      hash: '0x' + Math.random().toString(16).substring(2, 42)
     };
-    
-    setTransactions(prev => [tx, ...prev]);
-    setMinedBalance(0);
-    const newUnlock = Date.now() + UNLOCK_DURATION;
-    setUnlockTime(newUnlock);
-    localStorage.setItem(`cybernode_balance_${userAddress}`, '0');
-    localStorage.setItem(`cybernode_unlock_${userAddress}`, newUnlock.toString());
-    
-    // Simulate TX completion
-    setTimeout(() => {
-      setTransactions(prev => prev.map(t => t.id === tx.id ? { ...t, status: 'completed' } : t));
-    }, 5000);
-  }, [userAddress, minedBalance, unlockTime]);
+    setWithdrawActivity(prev => [record, ...prev]);
+    setTransactions(prev => [{ ...record, type: 'withdrawal', status: 'pending', description: `Submitting TON payout to ${userAddress.slice(0, 6)}...${userAddress.slice(-4)}` }, ...prev]);
+
+    try {
+      const response = await fetch(PAYOUT_ENDPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: userAddress,
+          amount: minedBalance,
+          asset: 'TON',
+          destinationAddress: userAddress,
+          sourceTreasuryHint: 'UQBLz9rXlNtlzVUMuUHosRBTpUWqfoXQ8WTkyAgtbSVlbnBJ',
+          mode: 'mainnet',
+        }),
+      });
+
+      const body = (await response.json().catch(() => ({}))) as {
+        success?: boolean;
+        txHash?: string | null;
+        status?: string;
+        explorerUrl?: string | null;
+        error?: string | null;
+        message?: string | null;
+        mintedAmount?: number | null;
+        netAmount?: number | null;
+        feeBreakdown?: any;
+      };
+
+      if (!response.ok || !body.success || !body.txHash) {
+        throw new Error(body.error || body.message || `Backend rejected payout (HTTP ${response.status}). No real transaction hash returned.`);
+      }
+
+      // Confirmed ONLY when a real txHash (or backend confirmation receipt) is returned.
+      setTxHash(body.txHash || null);
+      setExplorerUrl(body.explorerUrl || null);
+      setPayoutReceipt({
+        netAmount: body.netAmount ?? null,
+        mintedAmount: body.mintedAmount ?? null,
+        feeBreakdown: body.feeBreakdown ?? null,
+      });
+      setWithdrawState('confirmed');
+      setWithdrawError(null);
+
+      const confirmedRecord: WithdrawalRecord = {
+        ...record,
+        status: 'confirmed',
+        txHash: body.txHash || null,
+        explorerUrl: body.explorerUrl || null,
+        mintedAmount: body.mintedAmount ?? null,
+        netAmount: body.netAmount ?? null,
+        feeBreakdown: body.feeBreakdown ?? null,
+      };
+      setWithdrawActivity(prev => prev.map(r => (r.id === record.id ? confirmedRecord : r)));
+      setTransactions(prev =>
+        prev.map(t =>
+          t.id === record.id
+            ? { ...t, status: 'completed', txHash: body.txHash, description: `TON payout confirmed: ${body.txHash}` }
+            : t,
+        ),
+      );
+
+      setMinedBalance(0);
+      const newUnlock = Date.now() + UNLOCK_DURATION;
+      setUnlockTime(newUnlock);
+      localStorage.setItem(`cybernode_balance_${userAddress}`, '0');
+      localStorage.setItem(`cybernode_unlock_${userAddress}`, newUnlock.toString());
+    } catch (e: any) {
+      const msg = e?.message || 'Payout failed';
+      setWithdrawError(msg);
+      setWithdrawState('failed');
+      const failedRecord: WithdrawalRecord = { ...record, status: 'failed', error: msg };
+      setWithdrawActivity(prev => prev.map(r => (r.id === record.id ? failedRecord : r)));
+      setTransactions(prev =>
+        prev.map(t =>
+          t.id === record.id
+            ? { ...t, status: 'failed', description: `TON payout failed: ${msg}` }
+            : t,
+        ),
+      );
+    }
+  }, [userAddress, minedBalance, unlockTime, PAYOUT_ENDPOINT_URL]);
 
   const subTabs = [
     { id: 'miner', label: 'Miner', icon: Cpu },
     { id: 'nodes', label: 'Nodes', icon: Server },
     { id: 'mlm', label: '7-Tier MLM', icon: Network },
+    { id: 'staking', label: 'Staking', icon: TrendingUp },
   ];
 
   return (
@@ -172,7 +355,9 @@ export default function CyberNodeDashboard() {
             onClick={() => setActiveSubTab(tab.id as SubTab)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeSubTab === tab.id 
-                ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' 
+                ? tab.id === 'staking'
+                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                  : 'bg-orange-500/20 text-orange-400 border border-orange-500/30' 
                 : 'text-gray-400 hover:text-gray-200 hover:bg-white/5'
             }`}
           >
@@ -276,6 +461,62 @@ export default function CyberNodeDashboard() {
                     >
                       {unlockTime ? 'LOCKED' : 'WITHDRAW TO KEEPER'}
                     </button>
+
+                    {/* Transparent payout status + real txHash explorer link */}
+                    {withdrawState !== 'idle' && (
+                      <div className="w-full mt-3 rounded-xl border p-3 text-[11px] font-bold flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className={withdrawState === 'submitting' ? 'text-cyan-400' : withdrawState === 'confirmed' ? 'text-emerald-400' : 'text-red-400'}>
+                            {withdrawState === 'submitting' ? 'Submitting / Pending Broadcast' : withdrawState === 'confirmed' ? 'Confirmed (on-chain)' : withdrawState === 'failed' ? 'Failed' : 'Unconfigured'}
+                          </span>
+                          {withdrawState === 'submitting' && (
+                            <RefreshCw size={12} className="animate-spin" />
+                          )}
+                        </div>
+                        {withdrawState === 'confirmed' && txHash && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-slate-400">txHash:</span>
+                            <code className="flex-1 text-emerald-400 truncate font-mono text-[10px]" title={txHash}>
+                              {txHash}
+                            </code>
+                            {explorerUrl && (
+                              <a
+                                href={explorerUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-cyan-400 hover:text-cyan-300 text-[10px] underline"
+                              >
+                                <Link size={10} /> Explorer
+                              </a>
+                            )}
+                          </div>
+                        )}
+                        {withdrawState === 'confirmed' && (payoutReceipt?.netAmount || payoutReceipt?.feeBreakdown || payoutReceipt?.mintedAmount) && (
+                          <div className="flex items-center gap-2 text-slate-400 text-[10px] font-mono">
+                            <span>net: ${(payoutReceipt.netAmount ?? 0).toFixed(6)} TON</span>
+                            {payoutReceipt.mintedAmount && <span>minted: ${payoutReceipt.mintedAmount.toFixed(6)} TON</span>}
+                            {payoutReceipt.feeBreakdown && <span>fee: ${JSON.stringify(payoutReceipt.feeBreakdown)}</span>}
+                          </div>
+                        )}
+                        {(withdrawState === 'failed' || withdrawState === 'unconfigured') && withdrawError && (
+                          <span className="text-red-400/90 leading-snug">{withdrawError}</span>
+                        )}
+                        {withdrawState !== 'submitting' && (
+                          <button
+                            onClick={() => {
+                              setWithdrawState('idle');
+                              setTxHash(null);
+                              setExplorerUrl(null);
+                              setPayoutReceipt(null);
+                              setWithdrawError(null);
+                            }}
+                            className="text-slate-500 hover:text-slate-300 text-[10px] underline"
+                          >
+                            Clear status
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -361,6 +602,8 @@ export default function CyberNodeDashboard() {
               </div>
             </div>
           )}
+          
+          {activeSubTab === 'staking' && <StakingDashboard />}
 
         </div>
 

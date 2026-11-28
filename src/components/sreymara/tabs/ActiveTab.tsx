@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import GlitterBlock from '../GlitterBlock';
-import { useActiveChat } from '@/hooks/useSreymaraRealtime';
-import { useYieldStream } from '@/contexts/YieldStreamContext';
+import { useActiveChat } from '../../../hooks/useSreymaraRealtime';
+import { useYieldStream } from '../../../contexts/YieldStreamContext';
 
 interface ChatMessage {
   id: string;
@@ -61,7 +61,7 @@ const ActiveTab: React.FC = () => {
     setInput('');
 
     try {
-      const { supabase } = await import('@/lib/supabaseClient');
+      const { supabase } = await import('../../../lib/supabaseClient');
       await supabase.from('messages').insert(newMessage);
     } catch (error) {
       console.error('[ActiveTab] Failed to send message:', error);

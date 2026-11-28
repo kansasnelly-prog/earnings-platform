@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useAppContext } from '@/contexts/AppContext';
+import { useAppContext } from '../contexts/AppContext';
 import {
   Gift, Clock, Flame, Star, Sparkles, CheckCircle, Loader2,
   Crown, Zap, TrendingUp, ChevronRight, Package, Trophy, Timer
@@ -230,7 +230,7 @@ const DailyBonus: React.FC = () => {
 
     // Update user balance in Supabase (primary source for dashboard)
     try {
-      const { supabase } = await import('@/lib/supabase');
+      const { supabase } = await import('../lib/supabase');
       const { error } = await supabase
         .from('users')
         .update({

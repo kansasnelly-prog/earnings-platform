@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
-import { toast } from '../../ui/use-toast';
+import { toast } from '../ui/use-toast';
 import {
   LayoutDashboard, Users, ArrowDownToLine, RefreshCw, Shield, ChevronLeft,
   BarChart3, Activity, Zap, Lock, Eye, EyeOff, LogIn, TrendingUp,
@@ -9,13 +9,13 @@ import {
   Bell, Database, FileText, CreditCard, UserCheck, Target, Award, Mail,
   Package, Headset, SwitchCamera
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { setupRealtimeListeners, logAdminAction } from '@/lib/realtime';
-import { sendTelegramNotification } from '@/utils/telegramHelper';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Badge } from '../ui/badge';
+import { Alert, AlertDescription } from '../ui/alert';
+import { setupRealtimeListeners, logAdminAction } from '../../lib/realtime';
+import { sendTelegramNotification } from '../../utils/telegramHelper';
 import EnhancedPendingOrdersManager from './EnhancedPendingOrdersManager';
 import ProductCatalogManager from './ProductCatalogManager';
 import AdminCustomerService from './AdminCustomerService';
@@ -24,7 +24,7 @@ import InfrastructureWiringMatrix from '../InfrastructureWiringMatrix';
 import ExecutiveOperationsSwitchboard from '../ExecutiveOperationsSwitchboard';
 import CinemaTelemetryPanel from './CinemaTelemetryPanel';
 import TikTok6AdminMatch from './TikTok6AdminMatch';
-import SupabaseService from '@/services/supabaseService';
+import SupabaseService from '../../services/supabaseService';
 import { MASTER_ADMIN_EMAIL } from '../ProtectedRoute';
 
 interface RealUser {

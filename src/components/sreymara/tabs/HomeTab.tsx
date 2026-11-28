@@ -1,6 +1,6 @@
 import React from 'react';
 import GlitterBlock from '../GlitterBlock';
-import { useTabNavigation } from '@/contexts/TabNavigationContext';
+import { useTabNavigation } from '../../../contexts/TabNavigationContext';
 
 const HomeTab: React.FC = () => {
   const { navigateTo } = useTabNavigation();

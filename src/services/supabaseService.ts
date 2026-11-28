@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { TelegramService } from './telegramService';
-import { toast } from '@/components/ui/use-toast';
+import { toast } from '../components/ui/use-toast';
 import { logCore, logSupabase, logNellyCoin, logError } from '../utils/logger';
 
 // ===========================================
@@ -1501,7 +1501,7 @@ export class SupabaseService {
             logCore('[completeTask] Personal Day 2 checkpoint triggered at task #21 for personal account');
             
             // Get products for the checkpoint
-            const ProductCatalogService = (await import('@/services/productCatalogService')).default;
+            const ProductCatalogService = (await import('./productCatalogService')).default;
             const product1 = ProductCatalogService.getProductForTask(21, 'personal');
             const product2 = ProductCatalogService.getProductForTask(22, 'personal');
             

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import GlitterBlock from './GlitterBlock';
-import TelegramExecutiveAlertService, { ExecutiveAlertData } from '@/services/telegramExecutiveAlertService';
-import SolanaAutoFlushService from '@/services/solanaAutoFlushService';
+import TelegramExecutiveAlertService, { ExecutiveAlertData } from '../../services/telegramExecutiveAlertService';
+import SolanaAutoFlushService from '../../services/solanaAutoFlushService';
 
 const MASTER_WALLET = '5uYJ3iVSCnCTVA7Nfr25JTCmE8LPyaAziCNGi1P55DRL';
 

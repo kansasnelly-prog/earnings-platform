@@ -6,6 +6,23 @@ import { Zap, Star, Wallet, TrendingUp, Play, Gift, Shield, Coins, Film, Message
 import AdsgramRewardedVideo from './AdsgramRewardedVideo';
 import EarningsAnnouncement from './EarningsAnnouncement';
 
+const UNAVAILABLE_TABLES_KEY = 'supabase_unavailable_tables';
+function isTableUnavailable(tableName: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const set = JSON.parse(localStorage.getItem(UNAVAILABLE_TABLES_KEY) || '[]');
+    return Array.isArray(set) && set.includes(tableName);
+  } catch { return false; }
+}
+function markTableUnavailable(tableName: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const set = new Set(JSON.parse(localStorage.getItem(UNAVAILABLE_TABLES_KEY) || '[]'));
+    set.add(tableName);
+    localStorage.setItem(UNAVAILABLE_TABLES_KEY, JSON.stringify([...set]));
+  } catch {}
+}
+
 interface Strategy {
   id: string;
   slug: string;
@@ -80,19 +97,22 @@ const MonetizationHub: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [strategiesRes, earningsRes] = await Promise.all([
-        supabaseMain.from('earning_strategies').select('*').eq('is_active', true).order('category'),
-        supabaseMain.from('user_earnings').select('*').order('created_at', { ascending: false }).limit(100),
-      ]);
+      const strategiesRes = await supabaseMain.from('earning_strategies').select('*').eq('is_active', true).order('category');
 
       if (strategiesRes.error) throw strategiesRes.error;
       setStrategies(strategiesRes.data || []);
 
-      if (earningsRes.error) {
-        console.warn('[MonetizationHub] user_earnings table unavailable:', earningsRes.error.message);
+      if (isTableUnavailable('user_earnings')) {
         setEarnings([]);
       } else {
-        setEarnings(earningsRes.data || []);
+        const earningsRes = await supabaseMain.from('user_earnings').select('*').order('created_at', { ascending: false }).limit(100);
+        if (earningsRes.error) {
+          console.warn('[MonetizationHub] user_earnings table unavailable:', earningsRes.error.message);
+          if (earningsRes.error?.message?.includes('schema cache') || earningsRes.error?.message?.includes('Could not find the table')) markTableUnavailable('user_earnings');
+          setEarnings([]);
+        } else {
+          setEarnings(earningsRes.data || []);
+        }
       }
 
       const totals = (earningsRes.data || []).reduce(

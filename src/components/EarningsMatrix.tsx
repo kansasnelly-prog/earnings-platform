@@ -5,6 +5,23 @@ import { useAppContext } from '../contexts/AppContext';
 
 type EarningRow = { reward_amount: number | null; reward_currency: string | null; status: string | null; created_at: string };
 
+const UNAVAILABLE_TABLES_KEY = 'supabase_unavailable_tables';
+function isTableUnavailable(tableName: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const set = JSON.parse(localStorage.getItem(UNAVAILABLE_TABLES_KEY) || '[]');
+    return Array.isArray(set) && set.includes(tableName);
+  } catch { return false; }
+}
+function markTableUnavailable(tableName: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const set = new Set(JSON.parse(localStorage.getItem(UNAVAILABLE_TABLES_KEY) || '[]'));
+    set.add(tableName);
+    localStorage.setItem(UNAVAILABLE_TABLES_KEY, JSON.stringify([...set]));
+  } catch {}
+}
+
 const EarningsMatrix: React.FC = () => {
   const { user } = useAppContext();
   const [rows, setRows] = useState<EarningRow[]>([]);
@@ -12,10 +29,14 @@ const EarningsMatrix: React.FC = () => {
 
   const load = async () => {
     if (!user?.id) return;
+    if (isTableUnavailable('user_earnings')) { setLoading(false); return; }
     setLoading(true);
     const { data, error } = await supabaseMain.from('user_earnings').select('reward_amount,reward_currency,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
     if (!error) setRows((data || []) as EarningRow[]);
-    else console.warn('[EarningsMatrix] Live ledger unavailable:', error.message);
+    else {
+      console.warn('[EarningsMatrix] Live ledger unavailable:', error.message);
+      if (error?.message?.includes('schema cache') || error?.message?.includes('Could not find the table')) markTableUnavailable('user_earnings');
+    }
     setLoading(false);
   };
 

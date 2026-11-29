@@ -63,6 +63,7 @@ const ExecutiveTVPanel: React.FC = () => {
   const ytContainerRef = useRef<HTMLDivElement>(null);
   const ytPlayerRef = useRef<any>(null);
   const ytApiPromiseRef = useRef<Promise<any> | null>(null);
+  const playerCreatedRef = useRef<string | null>(null);
   const balanceRef = useRef(0);
   const audioFadeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const balanceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -499,8 +500,16 @@ const ExecutiveTVPanel: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // Autoplay the default YouTube channel unmuted at 75% volume on dashboard load.
-    if (isCollapsed || streamType !== 'youtube' || !streamUrl) return;
+    // Guard: only mount YouTube player when cinema is expanded, stream is youtube, URL exists, and container is in DOM.
+    if (isCollapsed || streamType !== 'youtube' || !streamUrl || !ytContainerRef.current) return;
+
+    // Deduplicate: if a player already exists for this exact streamUrl, do not recreate it.
+    if (playerCreatedRef.current === streamUrl && ytPlayerRef.current) {
+      setIsLoading(false);
+      setHasError(false);
+      setIsPlaying(true);
+      return;
+    }
 
     let player: any = null;
     let cancelled = false;
@@ -511,6 +520,8 @@ const ExecutiveTVPanel: React.FC = () => {
     loadYouTubeApi()
       .then((YT: any) => {
         if (cancelled || !ytContainerRef.current) return;
+        // Only create if this effect run is still for the current streamUrl.
+        if (playerCreatedRef.current !== streamUrl) return;
         player = new YT.Player(ytContainerRef.current, {
           videoId: streamUrl,
           playerVars: {
@@ -538,6 +549,7 @@ const ExecutiveTVPanel: React.FC = () => {
           },
         });
         ytPlayerRef.current = player;
+        playerCreatedRef.current = streamUrl;
       })
       .catch(() => {
         if (!cancelled) switchToNextWorkingChannel();
@@ -545,10 +557,15 @@ const ExecutiveTVPanel: React.FC = () => {
 
     return () => {
       cancelled = true;
-      try {
-        if (player && typeof player.destroy === 'function') player.destroy();
-      } catch { /* noop */ }
+      // Null-check player.destroy() to avoid www-widgetapi.js origin mismatch warnings.
+      if (player && typeof player.destroy === 'function') {
+        try { player.destroy(); } catch { /* noop */ }
+      }
       ytPlayerRef.current = null;
+      // Clear the dedup ref so a different streamUrl can create a fresh player.
+      if (playerCreatedRef.current === streamUrl) {
+        playerCreatedRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamType, streamUrl, isCollapsed]);

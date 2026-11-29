@@ -309,8 +309,10 @@ const EnhancedAdminDashboard: React.FC = () => {
         const { data: { session }, error } = await supabase.auth.getSession();
 
         if (error || !session) {
+          // Session not yet resolved — let ProtectedRoute handle the redirect.
+          // Do not navigate here to avoid prematurely bouncing the user while
+          // session/admin status is still restoring.
           setIsAuthenticated(false);
-          navigate('/');
           return;
         }
 
@@ -323,7 +325,6 @@ const EnhancedAdminDashboard: React.FC = () => {
 
         if (userError || !userData) {
           setIsAuthenticated(false);
-          navigate('/');
           return;
         }
 
@@ -338,17 +339,16 @@ const EnhancedAdminDashboard: React.FC = () => {
 
         setIsAuthenticated(true);
         loadData();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      const name = error instanceof Error ? error.name : 'Error';
-      console.error("[EnhancedAdminDashboard] Unexpected error during auth check:", error);
-      if (message === 'Failed to fetch' || name === 'TypeError') {
-        console.log("[EnhancedAdminDashboard] Network request failed. Will retry when connection is restored.");
-      } else {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        const name = error instanceof Error ? error.name : 'Error';
+        console.error("[EnhancedAdminDashboard] Unexpected error during auth check:", error);
+        if (message === 'Failed to fetch' || name === 'TypeError') {
+          console.log("[EnhancedAdminDashboard] Network request failed. Will retry when connection is restored.");
+        }
+        // Do not redirect on transient errors — keep showing verifying screen.
         setIsAuthenticated(false);
-        navigate('/');
       }
-    }
     };
 
     // Automatically try again the exact moment the internet comes back
@@ -686,18 +686,18 @@ const EnhancedAdminDashboard: React.FC = () => {
   };
 
   const filteredUsers = users.filter(user => {
-    const matchesSearch = user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.referral_code.toLowerCase().includes(searchTerm.toLowerCase());
-    
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = (user.email || '').toLowerCase().includes(searchLower) ||
+                         (user.display_name || '').toLowerCase().includes(searchLower) ||
+                         (user.referral_code || '').toLowerCase().includes(searchLower);
     const matchesFilter = filterStatus === 'all' || user.account_status === filterStatus;
-    
     return matchesSearch && matchesFilter;
   });
 
   const filteredWithdrawals = withdrawals.filter(withdrawal => {
-    return withdrawal.user_email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           withdrawal.wallet_address.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchLower = searchTerm.toLowerCase();
+    return (withdrawal.user_email || '').toLowerCase().includes(searchLower) ||
+           (withdrawal.wallet_address || '').toLowerCase().includes(searchLower);
   });
 
   // If not authenticated, redirect happens in useEffect

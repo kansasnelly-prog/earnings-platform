@@ -18,6 +18,7 @@ import NotFound from './pages/NotFound';
 import CyberNodeDashboard from './pages/cybernode/CyberNodeDashboard';
 import { AuthProvider } from './contexts/SafeAuthProvider';
 import { CSNotificationProvider } from './contexts/CSNotificationContext';
+import { AppProvider } from './contexts/AppContext';
 import { TonConnectUIProvider } from '@tonconnect/ui-react';
 
 const TMAEntry: React.FC = () => {
@@ -51,7 +52,8 @@ const App: React.FC = () => {
       <TonConnectUIProvider manifestUrl="https://earnings.ink/tonconnect-manifest.json">
         <AuthProvider>
           <CSNotificationProvider>
-            <Routes>
+            <AppProvider>
+              <Routes>
               <Route path="/" element={<OptimizationPlatform />} />
               <Route path="/landing" element={<LandingPage />} />
               <Route path="/tg" element={<TMAEntry />} />
@@ -108,6 +110,7 @@ const App: React.FC = () => {
               <Route path="/cybernode" element={<CyberNodeDashboard />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </AppProvider>
           </CSNotificationProvider>
         </AuthProvider>
       </TonConnectUIProvider>

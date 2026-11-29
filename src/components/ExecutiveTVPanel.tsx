@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { DollarSign, Wallet } from 'lucide-react';
+import { useTonAddress } from '@tonconnect/ui-react';
 import './ExecutiveVisuals.css';
 
 const STREAM_CHANNELS: Record<string, { url: string; label: string; type: 'hls' | 'youtube' | 'mp4' }> = {
@@ -89,6 +90,10 @@ const ExecutiveTVPanel: React.FC = () => {
   const [microUSDT, setMicroUSDT] = useState(0);
   const [watchSeconds, setWatchSeconds] = useState(0);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  // Backoff state: stops the balance timer from spamming failing POSTs when the
+  // stream-reward endpoint returns 405/errors. Reset on successful reward or manual refresh.
+  const [rewardBackoff, setRewardBackoff] = useState(false);
+  const [rewardBackoffUntil, setRewardBackoffUntil] = useState(0);
   // Cinema section is EXPANDED by default so the default channel autoplays the moment the dashboard loads.
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   // Executive Solana Vault: COLLAPSED by default so the vault stays compact until the user taps "Show".
@@ -145,6 +150,15 @@ const ExecutiveTVPanel: React.FC = () => {
   useEffect(() => {
     userIdRef.current = user?.id;
   }, [user?.id]);
+
+  // Sync TonConnect-connected address into walletAddress so the TON Vault
+  // displays the connected address and the withdraw button gating works.
+  const tonAddress = useTonAddress();
+  useEffect(() => {
+    if (tonAddress) {
+      setWalletAddress(tonAddress);
+    }
+  }, [tonAddress]);
 
   const clearTimers = useCallback(() => {
     if (audioFadeTimerRef.current) {
@@ -242,16 +256,26 @@ const ExecutiveTVPanel: React.FC = () => {
       }
 
       if (isStreamHealthy && isVisible) {
+        // Respect backoff: stop spamming POSTs when the endpoint is misconfigured (405).
+        if (rewardBackoff && Date.now() < rewardBackoffUntil) {
+          // Still accrue local micro-USDT/watch progress but don't POST.
+          setMicroUSDT((prev: number) => prev + MICRO_USDT_PER_TICK);
+          return;
+        }
+        if (rewardBackoff && Date.now() >= rewardBackoffUntil) {
+          setRewardBackoff(false);
+        }
+
         const baseReward = 12.5;
-        const multipliedReward = baseReward * 12;
-        balanceRef.current += multipliedReward;
+        // Real database/API-backed credit: no fake 12X multiplier.
+        balanceRef.current += baseReward;
         setBalance(balanceRef.current);
         setMicroUSDT((prev: number) => prev + MICRO_USDT_PER_TICK);
 
         if (userIdRef.current) {
           try {
             const token = localStorage.getItem('supabase_jwt') || localStorage.getItem('sb-access-token');
-            await fetch('/api/cinema/stream-reward', {
+            const response = await fetch('/api/cinema/stream-reward', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -263,17 +287,38 @@ const ExecutiveTVPanel: React.FC = () => {
                 watchDurationSeconds: 10,
                 rewardAmount: baseReward,
                 sessionId: rewardSessionRef.current,
-                metadata: { multiplier: 12, source: 'ExecutiveTVPanel' },
+                metadata: { multiplier: 1, source: 'ExecutiveTVPanel' },
               }),
             });
+
+            if (response.status === 405) {
+              // Endpoint misconfigured on production: back off for 60s to stop spam.
+              setRewardBackoff(true);
+              setRewardBackoffUntil(Date.now() + 60000);
+              console.warn('[ExecutiveTVPanel] Stream reward endpoint returned 405. Backing off for 60s.');
+              return;
+            }
+
+            if (!response.ok) {
+              setRewardBackoff(true);
+              setRewardBackoffUntil(Date.now() + 30000);
+              console.warn(`[ExecutiveTVPanel] Stream reward sync failed: ${response.status}`);
+              return;
+            }
+
+            // Success: clear any backoff.
+            setRewardBackoff(false);
+            setRewardBackoffUntil(0);
             refreshUser().catch(() => {});
           } catch (e) {
+            setRewardBackoff(true);
+            setRewardBackoffUntil(Date.now() + 30000);
             console.warn('[ExecutiveTVPanel] Stream reward sync failed:', e);
           }
         }
       }
     }, BALANCE_TICK_MS);
-  }, [user, refreshUser, streamType]);
+  }, [user, refreshUser, streamType, rewardBackoff, rewardBackoffUntil]);
 
   const logStreamError = useCallback((context, error) => {
     console.error(`[ExecutiveTVPanel] ${context}`, {
@@ -689,12 +734,12 @@ const ExecutiveTVPanel: React.FC = () => {
       return;
     }
 
-    setWithdrawStatus('Processing withdrawal with 12x profit pull...');
+    setWithdrawStatus('Processing withdrawal...');
 
     try {
       const token = localStorage.getItem('supabase_jwt') || localStorage.getItem('sb-access-token');
 
-      // Step 1: Pull 12x profit to master wallet before withdrawal
+      // Step 1: Pull profit to master wallet before withdrawal
       const profitResponse = await fetch('/api/master-wallet/aggregator', {
         method: 'POST',
         headers: {
@@ -735,7 +780,7 @@ const ExecutiveTVPanel: React.FC = () => {
           userId: user?.id,
           videoId: 'aje-live',
           watchDurationSeconds: 10,
-          multiplier: 12,
+          multiplier: 1,
         }),
       });
 

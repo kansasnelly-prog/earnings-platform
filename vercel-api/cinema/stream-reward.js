@@ -32,6 +32,11 @@ function sendResponse(res, statusCode, data) {
   }
 }
 
+// Server-side rate validation: minimum seconds between stream rewards per user/session.
+// Prevents reward spam and ensures watch progress isn't lost on rapid reloads.
+const MIN_REWARD_INTERVAL_SECONDS = 15;
+const GRAM_CURRENCY = 'GRAM';
+
 async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     sendResponse(res, 200, { success: true });
@@ -39,7 +44,7 @@ async function handler(req, res) {
   }
 
   if (req.method !== 'POST') {
-    sendResponse(res, 405, { error: 'Method Not Allowed' });
+    sendResponse(res, 405, { error: 'Method Not Allowed', allowed: ['POST', 'OPTIONS'] });
     return;
   }
 
@@ -55,6 +60,32 @@ async function handler(req, res) {
     if (!supabase) {
       sendResponse(res, 500, { error: 'Supabase not configured' });
       return;
+    }
+
+    // --- Server-side interval / rate validation ---
+    const now = new Date().toISOString();
+    const { data: recentTx, error: recentTxError } = await supabase
+      .from('transactions')
+      .select('created_at, amount, metadata')
+      .eq('user_id', userId)
+      .eq('type', 'stream_reward')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (recentTxError) {
+      console.error('[StreamReward] Rate check error:', recentTxError);
+      // Don't block on rate-check failure; proceed but log.
+    } else if (recentTx && recentTx.length > 0) {
+      const lastTxAt = new Date(recentTx[0].created_at).getTime();
+      const elapsedSeconds = (Date.now() - lastTxAt) / 1000;
+      if (elapsedSeconds < MIN_REWARD_INTERVAL_SECONDS) {
+        sendResponse(res, 429, {
+          error: 'Rate limited',
+          message: `Please wait ${Math.ceil(MIN_REWARD_INTERVAL_SECONDS - elapsedSeconds)}s before claiming again.`,
+          retryAfter: Math.ceil(MIN_REWARD_INTERVAL_SECONDS - elapsedSeconds),
+        });
+        return;
+      }
     }
 
     const reward = Number(rewardAmount) || 0.01;
@@ -86,7 +117,7 @@ async function handler(req, res) {
         cinema_earnings: cinemaEarnings,
         balance: newBalance,
         total_earned: newTotalEarned,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       })
       .eq('id', userId);
 
@@ -94,6 +125,22 @@ async function handler(req, res) {
       console.error('[StreamReward] Error updating user balance:', updateError);
       sendResponse(res, 500, { error: 'Failed to update balance' });
       return;
+    }
+
+    // Persist to public.user_earnings (earnings-ledger table).
+    const { error: earningsError } = await supabase
+      .from('user_earnings')
+      .insert({
+        user_id: userId,
+        reward_amount: boostedReward,
+        reward_currency: GRAM_CURRENCY,
+        status: 'completed',
+        created_at: now,
+      });
+
+    if (earningsError) {
+      console.error('[StreamReward] Error inserting user_earnings:', earningsError);
+      // Non-fatal: balance already updated; log but continue.
     }
 
     const { error: transactionError } = await supabase
@@ -110,10 +157,11 @@ async function handler(req, res) {
           session_id: sessionId || null,
           multiplier,
           base_reward: reward,
+          currency: GRAM_CURRENCY,
           region: metadata?.region || 'global',
           ...metadata,
         },
-        created_at: new Date().toISOString(),
+        created_at: now,
       });
 
     if (transactionError) {
@@ -124,6 +172,7 @@ async function handler(req, res) {
       success: true,
       reward: boostedReward,
       baseReward: reward,
+      currency: GRAM_CURRENCY,
       multiplier,
       newWatchBalance,
       cinemaEarnings,
@@ -131,6 +180,7 @@ async function handler(req, res) {
       newBalance,
       newTotalEarned,
       videoId,
+      sessionId: sessionId || null,
     });
   } catch (error) {
     console.error('[StreamReward] Exception:', error);

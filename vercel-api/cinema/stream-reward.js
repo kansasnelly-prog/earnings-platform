@@ -66,7 +66,7 @@ async function handler(req, res) {
     const now = new Date().toISOString();
     const { data: recentTx, error: recentTxError } = await supabase
       .from('transactions')
-      .select('created_at, amount, metadata')
+      .select('created_at, amount')
       .eq('user_id', userId)
       .eq('type', 'stream_reward')
       .order('created_at', { ascending: false })
@@ -151,16 +151,6 @@ async function handler(req, res) {
         amount: boostedReward,
         description: `Cinema stream reward for video ${videoId} (${multiplier}x multiplier)`,
         status: 'completed',
-        metadata: {
-          video_id: videoId,
-          watch_duration_seconds: watchDurationSeconds,
-          session_id: sessionId || null,
-          multiplier,
-          base_reward: reward,
-          currency: GRAM_CURRENCY,
-          region: metadata?.region || 'global',
-          ...metadata,
-        },
         created_at: now,
       });
 

@@ -109,6 +109,8 @@ export const YieldStreamProvider: React.FC<YieldStreamProviderProps> = ({ childr
       });
 
       if (response.ok) {
+        // Note: reward already credited via balance timer in ExecutiveTVPanel;
+        // send alert only if this is a fresh claim (not the per-tick balance update).
         TelegramExecutiveAlertService.sendYieldAlert(
           Math.max(0.01, watchSeconds * 0.001),
           `watch-${activeStreamId}-${Date.now()}`

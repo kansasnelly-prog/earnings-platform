@@ -582,12 +582,16 @@ const ExecutiveTVPanel: React.FC = () => {
           events: {
             onReady: (event: any) => {
               try {
-                event.target.unMute();
                 event.target.setVolume(YT_TARGET_VOLUME);
                 event.target.playVideo();
               } catch { /* player not interactive yet */ }
+              // Note: unMute() is intentionally omitted from onReady because
+              // Telegram WebViews block automatic unmute. Use handleTapToUnmute
+              // for user-initiated unmute instead (follows platform policy).
               setIsPlaying(true);
-              setIsMuted(false);
+              // Do NOT setIsMuted(false) here - the player may still be muted
+              // due to Telegram autoplay policies. The handleTapToUnmute function
+              // will properly unmute on user tap.
               setIsLoading(false);
             },
             onError: () => {

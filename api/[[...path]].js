@@ -12,7 +12,7 @@ const ROUTES = {
   'ai/edit': './ai/edit.js',
   'auth/google-refresh': './auth/google-refresh.js',
   'auth/google': './auth/google.js',
-  'cinema/stream-reward': './cinema/stream-reward.js',
+  'cinema/stream-reward': '../api/cinema/stream-reward.js',
   'cron/solana-flush': './cron/solana-flush.js',
   'earnings/execute': './earnings/execute.js',
   'health': './health.js',

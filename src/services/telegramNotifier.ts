@@ -52,7 +52,6 @@ export async function sendTelegramLoginAlert(email: string): Promise<void> {
   const botToken = import.meta.env.VITE_TELEGRAM_BOT_TOKEN;
   const chatId = import.meta.env.VITE_TELEGRAM_CHAT_ID;
   if (!botToken || !chatId) {
-    console.warn('Telegram bot token or chat ID not configured.');
     return;
   }
   const deviceType = getDeviceCategory();

@@ -9,6 +9,8 @@ import { SupabaseService, DatabaseUser, DatabaseTask, generateReferralCode } fro
 import { SecurityManager } from '../../utils/security';
 import { supabase } from '../../lib/supabase';
 
+const DEBUG = import.meta.env.VITE_DEBUG === 'true';
+
 interface SupabaseAccountCreationProps {
   onSuccess?: () => void;
   onRefresh?: () => void;
@@ -69,7 +71,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       }
 
       // STEP 1: Find the existing user in public.users using the provided referral_code (for tracking)
-      console.log('STEP 1: Finding existing user by referral_code:', normalizedTrainingReferral);
+      DEBUG && console.log('STEP 1: Finding existing user by referral_code:', normalizedTrainingReferral);
       const { data: existingUser, error: userLookupError } = await supabase
         .from('users')
         .select('*')
@@ -83,11 +85,11 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
         return;
       }
 
-      console.log('STEP 1: Existing user found for tracking:', existingUser.id, existingUser.email);
+      DEBUG && console.log('STEP 1: Existing user found for tracking:', existingUser.id, existingUser.email);
       const trackingReferralCode = existingUser.referral_code;
 
       // STEP 2: Call API route to create training account with service role key
-      console.log('STEP 2: Calling API route to create training account');
+      DEBUG && console.log('STEP 2: Calling API route to create training account');
       const response = await fetch('/api/create-training-account', {
         method: 'POST',
         headers: {
@@ -127,7 +129,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
         return;
       }
 
-      console.log('STEP 2: Training account created via API route:', result);
+      DEBUG && console.log('STEP 2: Training account created via API route:', result);
       const authUserId = result.data.userId;
 
       // Log admin action
@@ -138,36 +140,38 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       });
 
       // Send detailed Telegram notification (don't block on failure)
-      console.log('[Telegram] New account notification started');
-      try {
-        await fetch('/api/webhook', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'sendNotification',
-            message: `🎉 <b>New Account Created</b>\n\n` +
-              `👤 <b>User Details:</b>\n` +
-              `🆔 ID: <code>${authUserId}</code>\n` +
-              `📧 Email: ${trainingEmail.toLowerCase()}\n` +
-              `🏷️ Name: ${trainingName}\n` +
-              `🏢 Account Type: TRAINING\n` +
-              `⭐ VIP Level: 2\n` +
-              `💰 Balance: $1100.00\n` +
-              `🔗 Referral Code: <code>${trackingReferralCode}</code>\n` +
-              `📊 Status: active\n` +
-              `🕐 Created: ${new Date().toLocaleString()}\n\n` +
-              `📚 <b>Training Account Details:</b>\n` +
-              `✅ Training Account: Yes\n` +
-              `💵 Training Balance: $1100.00\n` +
-              `📋 Current Task: 1 of 45\n` +
-              `🎯 Total Tasks: 45\n` +
-              `🔗 Linked to User: <code>${existingUser.id}</code>\n` +
-              `👥 Linked Referral: ${trainingReferral}\n\n` +
-              `🌐 Domain: earnings.ink`
-          })
-        }).catch(() => {});
-      } catch (telegramError) {
-        // Intentionally silent — /api/webhook may return 405 or be unreachable.
+      DEBUG && console.log('[Telegram] New account notification started');
+      if (import.meta.env.VITE_WEBHOOK_ENABLED === 'true') {
+        try {
+          await fetch('/api/webhook', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sendNotification',
+              message: `🎉 <b>New Account Created</b>\n\n` +
+                `👤 <b>User Details:</b>\n` +
+                `🆔 ID: <code>${authUserId}</code>\n` +
+                `📧 Email: ${trainingEmail.toLowerCase()}\n` +
+                `🏷️ Name: ${trainingName}\n` +
+                `🏢 Account Type: TRAINING\n` +
+                `⭐ VIP Level: 2\n` +
+                `💰 Balance: $1100.00\n` +
+                `🔗 Referral Code: <code>${trackingReferralCode}</code>\n` +
+                `📊 Status: active\n` +
+                `🕐 Created: ${new Date().toLocaleString()}\n\n` +
+                `📚 <b>Training Account Details:</b>\n` +
+                `✅ Training Account: Yes\n` +
+                `💵 Training Balance: $1100.00\n` +
+                `📋 Current Task: 1 of 45\n` +
+                `🎯 Total Tasks: 45\n` +
+                `🔗 Linked to User: <code>${existingUser.id}</code>\n` +
+                `👥 Linked Referral: ${trainingReferral}\n\n` +
+                `🌐 Domain: earnings.ink`
+            })
+          }).catch(() => {});
+        } catch (telegramError) {
+          // Intentionally silent — /api/webhook may return 405 or be unreachable.
+        }
       }
 
       toast.success('Training account created successfully!');
@@ -238,7 +242,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       let userError;
 
       if (existingUser && !checkError) {
-        console.log('[SupabaseAccountCreation] User already exists, using existing record:', existingUser);
+        DEBUG && console.log('[SupabaseAccountCreation] User already exists, using existing record:', existingUser);
         userRecord = existingUser;
         userError = null;
       } else {
@@ -276,7 +280,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
 
         // Handle duplicate key error gracefully
         if (userError && userError.code === '23505') {
-          console.log('[SupabaseAccountCreation] Duplicate key error, fetching existing user');
+          DEBUG && console.log('[SupabaseAccountCreation] Duplicate key error, fetching existing user');
           const { data: fetchedUser } = await supabase
             .from('users')
             .select('*')
@@ -301,31 +305,33 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       });
 
       // Send detailed Telegram notification (don't block on failure)
-      console.log('[Telegram] New account notification started');
-      try {
-        await fetch('/api/webhook', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'sendNotification',
-            message: `🎉 <b>New Account Created</b>\n\n` +
-              `👤 <b>User Details:</b>\n` +
-              `🆔 ID: <code>${authUserId}</code>\n` +
-              `📧 Email: ${personalEmail.toLowerCase()}\n` +
-              `🏷️ Name: ${personalName}\n` +
-              `🏢 Account Type: PERSONAL\n` +
-              `⭐ VIP Level: 1\n` +
-              `💰 Balance: $0.00\n` +
-              `🔗 Referral Code: <code>${referralCode}</code>\n` +
-              `📊 Status: active\n` +
-              `🕐 Created: ${new Date().toLocaleString()}\n` +
-              `${personalPhone ? `📱 Phone: ${personalPhone}\n` : ''}` +
-              `${personalReferral ? `👥 Referred by: ${personalReferral}\n` : ''}` +
-              `\n🌐 Domain: earnings.ink`
-          })
-        }).catch(() => {});
-      } catch (telegramError) {
-        // Intentionally silent — /api/webhook may return 405 or be unreachable.
+      DEBUG && console.log('[Telegram] New account notification started');
+      if (import.meta.env.VITE_WEBHOOK_ENABLED === 'true') {
+        try {
+          await fetch('/api/webhook', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sendNotification',
+              message: `🎉 <b>New Account Created</b>\n\n` +
+                `👤 <b>User Details:</b>\n` +
+                `🆔 ID: <code>${authUserId}</code>\n` +
+                `📧 Email: ${personalEmail.toLowerCase()}\n` +
+                `🏷️ Name: ${personalName}\n` +
+                `🏢 Account Type: PERSONAL\n` +
+                `⭐ VIP Level: 1\n` +
+                `💰 Balance: $0.00\n` +
+                `🔗 Referral Code: <code>${referralCode}</code>\n` +
+                `📊 Status: active\n` +
+                `🕐 Created: ${new Date().toLocaleString()}\n` +
+                `${personalPhone ? `📱 Phone: ${personalPhone}\n` : ''}` +
+                `${personalReferral ? `👥 Referred by: ${personalReferral}\n` : ''}` +
+                `\n🌐 Domain: earnings.ink`
+            })
+          }).catch(() => {});
+        } catch (telegramError) {
+          // Intentionally silent — /api/webhook may return 405 or be unreachable.
+        }
       }
 
       toast.success('Personal account created successfully!');

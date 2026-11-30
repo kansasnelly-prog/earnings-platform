@@ -1105,18 +1105,20 @@ export const GeminiCommandCenter: React.FC = () => {
                     if (!generatedMediaUrl) return;
                     try {
                       // Best-effort only; stream-reward endpoint may be misconfigured (404/405).
-                      await fetch('/api/cinema/stream-reward', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          userId: 'executive_user',
-                          videoId: `sora_${Date.now()}`,
-                          watchDurationSeconds: 5,
-                          rewardAmount: 0.01,
-                          sessionId: `session_${Date.now()}`,
-                          metadata: { source: 'gemini_studio_command', generatedMediaUrl },
-                        }),
-                      }).catch(() => {});
+                      if (import.meta.env.VITE_STREAM_REWARD_ENABLED === 'true') {
+                        await fetch('/api/cinema/stream-reward', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            userId: 'executive_user',
+                            videoId: `sora_${Date.now()}`,
+                            watchDurationSeconds: 5,
+                            rewardAmount: 0.01,
+                            sessionId: `session_${Date.now()}`,
+                            metadata: { source: 'gemini_studio_command', generatedMediaUrl },
+                          }),
+                        }).catch(() => {});
+                      }
                     } catch (e) {
                       // Intentionally silent.
                     }

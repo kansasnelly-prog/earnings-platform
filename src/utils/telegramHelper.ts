@@ -24,7 +24,6 @@ export async function sendTelegramNotification(options: TelegramNotificationOpti
     const chatId = import.meta.env.VITE_TELEGRAM_CHAT_ID;
 
     if (!token || !chatId) {
-      console.error('[TelegramHelper] Missing environment variables: VITE_TELEGRAM_BOT_TOKEN or VITE_TELEGRAM_CHAT_ID');
       return false;
     }
 
@@ -95,18 +94,14 @@ export async function sendTelegramNotification(options: TelegramNotificationOpti
       });
 
       if (!response.ok) {
-        const text = await response.text();
-        console.error('[TelegramHelper] Monetized alert failed:', text);
         return false;
       }
 
       const result = await response.json();
       if (!response.ok || !result.success) {
-        console.error('[TelegramHelper] Monetized alert failed:', result);
         return false;
       }
 
-      console.log('[TelegramHelper] Monetized alert sent successfully');
       return true;
     }
 
@@ -135,7 +130,6 @@ export async function sendTelegramNotification(options: TelegramNotificationOpti
 
     const data = await response.json();
 
-    console.log('[TelegramHelper] Notification sent successfully:', data.result?.message_id);
     return true;
 
   } catch (error) {

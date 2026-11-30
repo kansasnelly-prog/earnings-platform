@@ -7,6 +7,8 @@ import { useToast } from '../ui/use-toast';
 import { Mail, UserPlus, Lock, GraduationCap, AlertCircle, CheckCircle, DollarSign, Send, Hash, RefreshCw, Database } from 'lucide-react';
 import { generateReferralCode } from '../../services/supabaseService';
 
+const DEBUG = import.meta.env.VITE_DEBUG === 'true';
+
 interface AccountCreationProps {
   onAccountCreated: () => void;
 }
@@ -37,14 +39,16 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      await fetch('/api/webhook', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ action: 'sendNotification', message }),
-        signal: controller.signal
-      }).catch(() => {});
+      if (import.meta.env.VITE_WEBHOOK_ENABLED === 'true') {
+        await fetch('/api/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action: 'sendNotification', message }),
+          signal: controller.signal
+        }).catch(() => {});
+      }
 
       clearTimeout(timeoutId);
     } catch (error) {
@@ -67,7 +71,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
     }
     
     setIsCreating(true);
-    console.log('[AccountCreation] START - Training account creation started');
+    DEBUG && console.log('[AccountCreation] START - Training account creation started');
 
     try {
       // Validate referral code is provided
@@ -109,7 +113,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       const linkedToUserId = linkedUser?.id || 'Not Found';
 
       // Create user in Supabase Auth first with email confirmation disabled
-      console.log('[AccountCreation] Creating user in Supabase Auth');
+      DEBUG && console.log('[AccountCreation] Creating user in Supabase Auth');
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: trainingEmail.toLowerCase().trim(),
         password: trainingPassword.trim(),
@@ -132,7 +136,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       }
 
       // Insert training account metadata into the database
-      console.log('[AccountCreation] Inserting training account metadata into database');
+      DEBUG && console.log('[AccountCreation] Inserting training account metadata into database');
       const { data: insertedUser, error: insertError } = await supabase
         .from('users')
         .insert({
@@ -159,7 +163,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
         throw new Error(insertError.message || 'Failed to insert training account into database');
       }
 
-      console.log('[AccountCreation] Database insert success:', insertedUser);
+      DEBUG && console.log('[AccountCreation] Database insert success:', insertedUser);
 
       // Send Telegram notification for training account creation (non-blocking)
       const telegramMessage = `
@@ -192,14 +196,14 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
 🔗 <b>Contact User Support:</b> https://t.me/EARNINGSLLCONLINECS1`
       
 
-      console.log('[AccountCreation] Sending Telegram notification');
+      DEBUG && console.log('[AccountCreation] Sending Telegram notification');
      try {
       sendTelegramNotification(telegramMessage, 10000);
     } catch (telegramError) {
       console.error('[AccountCreation] First Telegram notification failed:', telegramError);
     }
 
-      console.log('[AccountCreation] After first Telegram notification');
+      DEBUG && console.log('[AccountCreation] After first Telegram notification');
 
       // Send tracking notification for referral code usage (non-blocking)
       const trackingMessage = `
@@ -218,22 +222,22 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
 🔗 <b>Contact User Support:</b> https://t.me/EARNINGSLLCONLINECS1`
       
 
-      console.log('[AccountCreation] Before second Telegram notification');
+      DEBUG && console.log('[AccountCreation] Before second Telegram notification');
       try {
         sendTelegramNotification(trackingMessage, 10000);
       } catch (telegramError) {
         console.error('[AccountCreation] Second Telegram notification failed:', telegramError);
       }
-      console.log('[AccountCreation] After second Telegram notification');
+      DEBUG && console.log('[AccountCreation] After second Telegram notification');
 
-      console.log('[AccountCreation] Before success toast');
+      DEBUG && console.log('[AccountCreation] Before success toast');
       // Show success toast
       toast({
         title: 'Success',
         description: 'Training account created successfully',
         variant: 'default'
       });
-      console.log('[AccountCreation] Success toast shown');
+      DEBUG && console.log('[AccountCreation] Success toast shown');
       
       // Reset form
       setTrainingEmail('');
@@ -243,10 +247,10 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       
       // Refresh data
       onAccountCreated();
-      console.log('[AccountCreation] COMPLETE - Training account creation finished successfully');
+      DEBUG && console.log('[AccountCreation] COMPLETE - Training account creation finished successfully');
       
     } catch (error: any) {
-      console.log('[AccountCreation] STOP - Caught error in try-catch');
+      DEBUG && console.log('[AccountCreation] STOP - Caught error in try-catch');
       console.error('Error creating training account:', error);
       console.error("Account Creation Failed Root Error:", error);
       let errorMessage = 'Unknown error';
@@ -262,7 +266,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
         variant: 'destructive'
       });
     } finally {
-      console.log('[AccountCreation] FINALLY - Setting isCreating to false');
+      DEBUG && console.log('[AccountCreation] FINALLY - Setting isCreating to false');
       setIsCreating(false);
     }
   };
@@ -286,7 +290,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       let error;
 
       if (existingUser && !checkError) {
-        console.log('[AccountCreation] User already exists, using existing record:', existingUser);
+        DEBUG && console.log('[AccountCreation] User already exists, using existing record:', existingUser);
         data = existingUser;
         error = null;
       } else {
@@ -317,7 +321,7 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
 
         // Handle duplicate key error gracefully
         if (error && error.code === '23505') {
-          console.log('[AccountCreation] Duplicate key error, fetching existing user');
+          DEBUG && console.log('[AccountCreation] Duplicate key error, fetching existing user');
           const { data: fetchedUser } = await supabase
             .from('users')
             .select('*')
@@ -405,7 +409,7 @@ ${userReferral ? `• Referred by: ${userReferral}` : ''}
       // Find all localStorage keys that start with opt_training_
       const keys = Object.keys(localStorage).filter(key => key.startsWith('opt_training_'));
       
-      console.log(`[Sync] Found ${keys.length} training accounts in localStorage`);
+      DEBUG && console.log(`[Sync] Found ${keys.length} training accounts in localStorage`);
       
       for (const key of keys) {
         try {
@@ -413,7 +417,7 @@ ${userReferral ? `• Referred by: ${userReferral}` : ''}
           const email = localData.email;
           
           if (!email || !localData.password) {
-            console.log(`[Sync] Skipping ${key} - missing email or password`);
+            DEBUG && console.log(`[Sync] Skipping ${key} - missing email or password`);
             continue;
           }
           
@@ -425,7 +429,7 @@ ${userReferral ? `• Referred by: ${userReferral}` : ''}
             .maybeSingle();
           
           if (existingUser) {
-            console.log(`[Sync] Skipping ${email} - already exists in database`);
+            DEBUG && console.log(`[Sync] Skipping ${email} - already exists in database`);
             results.details.push(`Skipped: ${email} (already in database)`);
             continue;
           }
@@ -461,14 +465,14 @@ ${userReferral ? `• Referred by: ${userReferral}` : ''}
 
           // Handle duplicate key error gracefully
           if (insertError && insertError.code === '23505') {
-            console.log(`[Sync] Duplicate key error for ${email}, skipping`);
+            DEBUG && console.log(`[Sync] Duplicate key error for ${email}, skipping`);
             results.details.push(`Skipped: ${email} (duplicate)`);
           } else if (insertError) {
             console.error(`[Sync] Failed to sync ${email}:`, insertError);
             results.failed++;
             results.details.push(`Failed: ${email} - ${insertError.message}`);
           } else {
-            console.log(`[Sync] Successfully synced ${email}`);
+            DEBUG && console.log(`[Sync] Successfully synced ${email}`);
             results.synced++;
             results.details.push(`Synced: ${email}`);
           }

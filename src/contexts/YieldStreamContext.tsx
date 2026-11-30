@@ -98,17 +98,19 @@ export const YieldStreamProvider: React.FC<YieldStreamProviderProps> = ({ childr
     try {
       // Reward already credited via direct Supabase path in ExecutiveTVPanel;
       // this endpoint fetch is best-effort only and must never surface 404/405 noise.
-      await fetch('/api/cinema/stream-reward', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: 'current-user',
-          videoId: activeStreamId,
-          watchDurationSeconds: watchSeconds,
-          rewardAmount: Math.max(0.01, watchSeconds * 0.001),
-          sessionId: `stream-${activeStreamId}-${Date.now()}`,
-        }),
-      }).catch(() => {});
+      if (import.meta.env.VITE_STREAM_REWARD_ENABLED === 'true') {
+        await fetch('/api/cinema/stream-reward', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: 'current-user',
+            videoId: activeStreamId,
+            watchDurationSeconds: watchSeconds,
+            rewardAmount: Math.max(0.01, watchSeconds * 0.001),
+            sessionId: `stream-${activeStreamId}-${Date.now()}`,
+          }),
+        }).catch(() => {});
+      }
 
       TelegramExecutiveAlertService.sendYieldAlert(
         Math.max(0.01, watchSeconds * 0.001),

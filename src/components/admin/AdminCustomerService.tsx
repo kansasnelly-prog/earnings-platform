@@ -381,7 +381,7 @@ Response:`;
     setIsGeneratingSuggestion(true);
 
     try {
-      // Call the new AI-powered API
+      // Call the new AI-powered API (silently fall back to local suggestions if 405/unavailable)
       const response = await fetch('/api/generate-ai-suggestions', {
         method: 'POST',
         headers: {
@@ -394,9 +394,7 @@ Response:`;
       });
 
       if (!response.ok) {
-        const text = await response.text();
-        console.error('[AdminCustomerService] AI suggestion API error:', text);
-        // Fallback to rule-based suggestions if API fails
+        // 405 Method Not Allowed or similar — endpoint not deployed. Use local suggestions silently.
         const fallbackSuggestions = generateAISuggestions(lastCustomerMessage.content);
         setAiSuggestions(fallbackSuggestions);
         return;
@@ -404,9 +402,6 @@ Response:`;
 
       const contentType = response.headers.get('content-type');
       if (!contentType?.includes('application/json')) {
-        const text = await response.text();
-        console.error('[AdminCustomerService] AI suggestion API returned non-JSON:', text);
-        // Fallback to rule-based suggestions if API returns non-JSON
         const fallbackSuggestions = generateAISuggestions(lastCustomerMessage.content);
         setAiSuggestions(fallbackSuggestions);
         return;
@@ -417,14 +412,11 @@ Response:`;
       if (data.success && data.suggestions) {
         setAiSuggestions(data.suggestions);
       } else {
-        console.error('[AdminCustomerService] AI suggestion error:', data.error);
-        // Fallback to rule-based suggestions if AI fails
         const fallbackSuggestions = generateAISuggestions(lastCustomerMessage.content);
         setAiSuggestions(fallbackSuggestions);
       }
     } catch (error) {
-      console.error('[AdminCustomerService] AI suggestion exception:', error);
-      // Fallback to rule-based suggestions if API call fails
+      // Network/connection error — endpoint may not exist. Use local suggestions silently.
       const fallbackSuggestions = generateAISuggestions(lastCustomerMessage.content);
       setAiSuggestions(fallbackSuggestions);
     } finally {

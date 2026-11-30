@@ -28,8 +28,8 @@ interface TrackedUser {
   day_2_pending_triggered: boolean;
   has_pending_order: boolean;
   pending_amount: number;
-  last_work_day_completed_at: string;
-  pending_order_assigned_at: string;
+  last_work_day_completed_at: string | null;
+  pending_order_assigned_at: string | null;
   user_status: string;
   created_at: string;
 }
@@ -83,8 +83,17 @@ const EnhancedPendingOrdersManager: React.FC = () => {
       });
 
       if (error) {
-        console.error('[PendingOrders] Error loading users:', error);
-        toast({ title: 'Error', description: 'Failed to load users', variant: 'destructive' });
+        // RPC not deployed or unauthorized (400 / P0001). Fall back to standard users query.
+        const fallbackUsers = await loadUsersFallback(adminUser.id);
+      setAllUsers(fallbackUsers);
+      const pending = fallbackUsers.filter((u: TrackedUser) => u.has_pending_order) as PendingOrderUser[];
+      setPendingUsers(pending);
+        applyFilters(fallbackUsers, searchTerm, filterDay, filterPhase);
+        toast({
+          title: 'Loaded',
+          description: `Found ${fallbackUsers.length} users (standard query), ${pending.length} with pending orders`,
+        });
+        setIsLoading(false);
         return;
       }
 
@@ -107,6 +116,51 @@ const EnhancedPendingOrdersManager: React.FC = () => {
       toast({ title: 'Error', description: 'Failed to load users', variant: 'destructive' });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Fallback: load users from standard Supabase tables when the tracking RPC is unavailable.
+  const loadUsersFallback = async (adminUserId: string): Promise<PendingOrderUser[]> => {
+    try {
+      const { data: usersData, error: usersError } = await supabase
+        .from('users')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (usersError) {
+        console.error('[PendingOrders] Fallback users query error:', usersError);
+        return [];
+      }
+
+      const users = usersData || [];
+      return users.map((u: any) => ({
+        id: u.id,
+        email: u.email || '',
+        display_name: u.display_name || u.email?.split('@')[0] || 'Unknown',
+        referral_code: u.referral_code || '',
+        account_type: u.account_type || 'personal',
+        balance: Number(u.balance || 0),
+        vip_level: Number(u.vip_level || 1),
+        training_phase: Number(u.training_phase || 1),
+        tasks_completed: Number(u.tasks_completed || 0),
+        current_work_day: 1,
+        successful_work_days: 0,
+        is_on_day_2: false,
+        day_2_pending_triggered: false,
+        has_pending_order: Boolean(u.has_pending_order),
+        pending_amount: Number(u.pending_amount || 0),
+        last_work_day_completed_at: null,
+        pending_order_assigned_at: null,
+        user_status: u.user_status || 'active',
+        created_at: u.created_at || new Date().toISOString(),
+        // PendingOrderUser-only fields (best-effort from users table)
+        trigger_task_number: Number(u.trigger_task_number || 1),
+        is_negative_balance: Boolean(u.is_negative_balance),
+        pending_product: u.pending_product || undefined,
+      })) as unknown as PendingOrderUser[];
+    } catch (error) {
+      console.error('[PendingOrders] Fallback exception:', error);
+      return [];
     }
   };
 

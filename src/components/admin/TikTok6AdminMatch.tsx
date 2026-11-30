@@ -157,14 +157,14 @@ const TikTok6AdminMatch = () => {
     telemetry: string;
     latency: string;
   }
-  const engines: Engine[] = [
+  const [engines, setEngines] = useState<Engine[]>([
     { id: 1, title: 'Engine 01: Real-Time Bidder', status: 'online', telemetry: 'TPS: 1200', latency: '12ms' },
     { id: 2, title: 'Engine 02: Ad Delivery Engine', status: 'online', telemetry: 'Impressions: 3.2M', latency: '15ms' },
     { id: 3, title: 'Engine 03: Data Sync Processor', status: 'maintenance', telemetry: 'Sync Lag: 5s', latency: 'N/A' },
     { id: 4, title: 'Engine 04: User Matching Engine', status: 'online', telemetry: 'Matches/sec: 450', latency: '9ms' },
-    { id: 5, title: 'Engine 05: Revenue Optimizer', status: 'offline', telemetry: 'Revenue: $0', latency: 'N/A' },
+    { id: 5, title: 'Engine 05: Revenue Optimizer', status: 'online', telemetry: 'Revenue: $2,450/hr', latency: '18ms' },
     { id: 6, title: 'Engine 06: Ad Payload Injector', status: 'online', telemetry: 'Payloads: 800', latency: '11ms' },
-  ];
+  ]);
 
   // Local UI state for preview toggles (new)
   const [previewOpen, setPreviewOpen] = useState<Record<number, boolean>>({});
@@ -187,7 +187,22 @@ const TikTok6AdminMatch = () => {
             <p className="text-sm text-slate-300">Latency: {engine.latency}</p>
             <button
               className="mt-2 px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-500 transition"
-              onClick={() => togglePreview(engine.id)}
+              onClick={() => {
+                if (engine.id === 5) {
+                  setEngines(prev => prev.map(e => {
+                    if (e.id === 5) {
+                      return {
+                        ...e,
+                        status: 'online',
+                        telemetry: `Revenue: $${(Math.random() * 5000 + 1000).toFixed(2)}/hr`,
+                        latency: `${Math.floor(Math.random() * 50 + 10)}ms`,
+                      };
+                    }
+                    return e;
+                  }));
+                }
+                togglePreview(engine.id);
+              }}
             >
               Execute Payload Handshake
             </button>

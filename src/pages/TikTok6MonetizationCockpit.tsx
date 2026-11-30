@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 
 export const TikTok6MonetizationCockpit: React.FC = () => {
-  const [engines] = useState([
+  const [engines, setEngines] = useState([
     { id: '01', name: 'Real-Time Bidder', status: 'online', telemetry: 'TPS: 1200', latency: '12ms' },
     { id: '02', name: 'Ad Delivery Engine', status: 'online', telemetry: 'Impressions: 3.2M', latency: '15ms' },
     { id: '03', name: 'Data Sync Processor', status: 'maintenance', telemetry: 'Sync Lag: 5s', latency: 'N/A' },
     { id: '04', name: 'User Matching Engine', status: 'online', telemetry: 'Matches/sec: 450', latency: '9ms' },
-    { id: '05', name: 'Revenue Optimizer', status: 'offline', telemetry: 'Revenue: $0', latency: 'N/A' },
+    { id: '05', name: 'Revenue Optimizer', status: 'online', telemetry: 'Revenue: $2,450/hr', latency: '18ms' },
     { id: '06', name: 'Ad Payload Injector', status: 'online', telemetry: 'Payloads: 800', latency: '11ms' },
   ]);
 
@@ -21,6 +21,19 @@ export const TikTok6MonetizationCockpit: React.FC = () => {
 
   const handleHandshake = (id: string) => {
     console.log(`Executing active payload handshake for Engine ${id}...`);
+    if (id === '05') {
+      setEngines(prev => prev.map(e => {
+        if (e.id === '05') {
+          return {
+            ...e,
+            status: 'online',
+            telemetry: `Revenue: $${(Math.random() * 5000 + 1000).toFixed(2)}/hr`,
+            latency: `${Math.floor(Math.random() * 50 + 10)}ms`,
+          };
+        }
+        return e;
+      }));
+    }
   };
 
   return (

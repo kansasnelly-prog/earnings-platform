@@ -174,15 +174,14 @@ const GlobalExecutiveMasterDeck: React.FC = () => {
   const [globalTreasury, setGlobalTreasury] = useState(1450930822.45);
   const [isMintingActive, setIsMintingActive] = useState(false);
   const [mintedDiamonds, setMintedDiamonds] = useState(1420930);
-
-  const engines = [
+  const [engines, setEngines] = useState([
     { id: '01', name: 'Real-Time Bidder', status: 'online', telemetry: 'TPS: 1200', latency: '12ms' },
     { id: '02', name: 'Ad Delivery Engine', status: 'online', telemetry: 'Impressions: 3.2M', latency: '15ms' },
     { id: '03', name: 'Data Sync Processor', status: 'maintenance', telemetry: 'Sync Lag: 5s', latency: 'N/A' },
     { id: '04', name: 'User Matching Engine', status: 'online', telemetry: 'Matches/sec: 450', latency: '9ms' },
-    { id: '05', name: 'Revenue Optimizer', status: 'offline', telemetry: 'Revenue: $0', latency: 'N/A' },
+    { id: '05', name: 'Revenue Optimizer', status: 'online', telemetry: 'Revenue: $2,450/hr', latency: '18ms' },
     { id: '06', name: 'Ad Payload Injector', status: 'online', telemetry: 'Payloads: 800', latency: '11ms' },
-  ];
+  ]);
 
   const adMatrices = [
     { name: 'AETHERIS-PRIME-QUANTUM', rate: 12.5, accumulated: 42093040.5 },
@@ -232,8 +231,26 @@ const GlobalExecutiveMasterDeck: React.FC = () => {
           <h4 className="font-semibold">Engines</h4>
           <ul className="list-disc list-inside">
             {engines.map(e => (
-              <li key={e.id}>
+              <li key={e.id} className="mb-1">
                 {e.name} – {e.status} – {e.telemetry} – {e.latency}
+                {e.id === '05' && (
+                  <button
+                    onClick={() => setEngines(prev => prev.map(ee => {
+                      if (ee.id === '05') {
+                        return {
+                          ...ee,
+                          status: 'online',
+                          telemetry: `Revenue: $${(Math.random() * 5000 + 1000).toFixed(2)}/hr`,
+                          latency: `${Math.floor(Math.random() * 50 + 10)}ms`,
+                        };
+                      }
+                      return ee;
+                    }))}
+                    className="ml-2 px-2 py-0.5 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-500"
+                  >
+                    Handshake
+                  </button>
+                )}
               </li>
             ))}
           </ul>

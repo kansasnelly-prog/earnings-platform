@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppContext } from '../contexts/AppContext';
+import { supabaseMain } from '../lib/supabaseClient';
 import { DollarSign, Wallet } from 'lucide-react';
 import { useTonAddress } from '@tonconnect/ui-react';
 import './ExecutiveVisuals.css';
@@ -277,36 +278,68 @@ const ExecutiveTVPanel: React.FC = () => {
 
         if (userIdRef.current) {
           try {
-            const token = localStorage.getItem('supabase_jwt') || localStorage.getItem('sb-access-token');
-            const response = await fetch('/api/cinema/stream-reward', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({
-                userId: userIdRef.current,
-                videoId: 'aje-live',
-                watchDurationSeconds: 10,
-                rewardAmount: baseReward,
-                sessionId: rewardSessionRef.current,
-                metadata: { multiplier: 1, source: 'ExecutiveTVPanel' },
-              }),
-            });
+            // Direct Supabase reward path — no dependency on broken /api/cinema/stream-reward routing.
+            const now = new Date().toISOString();
 
-            if (response.status === 405) {
-              // Endpoint misconfigured on production: back off for 60s to stop spam.
-              setRewardBackoff(true);
-              setRewardBackoffUntil(Date.now() + 60000);
-              console.warn('[ExecutiveTVPanel] Stream reward endpoint returned 405. Backing off for 60s.');
-              return;
+            // 15s cooldown: check most recent stream_reward transaction for this user.
+            const { data: recentTx } = await supabaseMain
+              .from('transactions')
+              .select('created_at')
+              .eq('user_id', userIdRef.current)
+              .eq('type', 'stream_reward')
+              .order('created_at', { ascending: false })
+              .limit(1);
+
+            if (recentTx && recentTx.length > 0) {
+              const lastTxAt = new Date(recentTx[0].created_at).getTime();
+              const elapsedSeconds = (Date.now() - lastTxAt) / 1000;
+              if (elapsedSeconds < 15) {
+                setRewardBackoff(true);
+                setRewardBackoffUntil(Date.now() + (15 - elapsedSeconds) * 1000);
+                return;
+              }
             }
 
-            if (!response.ok) {
-              setRewardBackoff(true);
-              setRewardBackoffUntil(Date.now() + 30000);
-              console.warn(`[ExecutiveTVPanel] Stream reward sync failed: ${response.status}`);
-              return;
+            const baseReward = 12.5;
+
+            // Fetch current profile to compute new balances.
+            const { data: profile, error: profileError } = await supabaseMain
+              .from('users')
+              .select('watch_balance, total_watched_seconds, cinema_earnings, balance, total_earned')
+              .eq('id', userIdRef.current)
+              .single();
+
+            if (!profileError && profile) {
+              const newWatchBalance = (profile.watch_balance || 0) + baseReward;
+              const totalWatched = (profile.total_watched_seconds || 0) + 10;
+              const cinemaEarnings = (profile.cinema_earnings || 0) + baseReward;
+              const newBalance = (profile.balance || 0) + baseReward;
+              const newTotalEarned = (profile.total_earned || 0) + baseReward;
+
+              // Update user balances.
+              await supabaseMain
+                .from('users')
+                .update({
+                  watch_balance: newWatchBalance,
+                  total_watched_seconds: totalWatched,
+                  cinema_earnings: cinemaEarnings,
+                  balance: newBalance,
+                  total_earned: newTotalEarned,
+                  updated_at: now,
+                })
+                .eq('id', userIdRef.current);
+
+              // Insert transaction record (no metadata column).
+              await supabaseMain
+                .from('transactions')
+                .insert({
+                  user_id: userIdRef.current,
+                  type: 'stream_reward',
+                  amount: baseReward,
+                  description: `Cinema stream reward for video aje-live (1x multiplier)`,
+                  status: 'completed',
+                  created_at: now,
+                });
             }
 
             // Success: clear any backoff.
@@ -806,34 +839,26 @@ const ExecutiveTVPanel: React.FC = () => {
         setWithdrawStatus(`Withdrawal successful! TX: ${txHash?.slice(0, 20)}... | Master cut: $${profitResult?.masterCut?.toFixed(2) || '0.00'}`);
         setWithdrawalAmount('');
 
-        // Send email notification
-        try {
-          await fetch('/api/notifications/email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              to: 'Kansasnelly@gmail.com',
-              subject: 'Withdrawal Successful - SREYMARA',
-              message: `Your withdrawal of $${amount} has been processed. TX: ${txHash?.slice(0, 20)}...`,
-            }),
-          });
-        } catch (e) {
-          console.warn('[ExecutiveTVPanel] Email notification failed:', e);
-        }
+        // Send email notification (fire-and-forget, never block withdrawal)
+        void fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: 'Kansasnelly@gmail.com',
+            subject: 'Withdrawal Successful - SREYMARA',
+            message: `Your withdrawal of $${amount} has been processed. TX: ${txHash?.slice(0, 20)}...`,
+          }),
+        }).catch(() => {});
 
-        // Send Telegram notification
-        try {
-          await fetch('/api/telegram-alert', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              message: `✅ <b>Withdrawal Successful</b>\n\nAmount: <b>$${amount}</b>\nTX: <code>${txHash?.slice(0, 20)}...</code>\nWallet: <code>${trimmedWallet.slice(0, 8)}...</code>`,
-              chatId: '+85510371231',
-            }),
-          });
-        } catch (e) {
-          console.warn('[ExecutiveTVPanel] Telegram notification failed:', e);
-        }
+        // Send Telegram notification (fire-and-forget, never block withdrawal)
+        void fetch('/api/telegram-alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `✅ <b>Withdrawal Successful</b>\n\nAmount: <b>$${amount}</b>\nTX: <code>${txHash?.slice(0, 20)}...</code>\nWallet: <code>${trimmedWallet.slice(0, 8)}...</code>`,
+            chatId: '+85510371231',
+          }),
+        }).catch(() => {});
       } else {
         setWithdrawStatus(result.error || 'Withdrawal failed');
       }

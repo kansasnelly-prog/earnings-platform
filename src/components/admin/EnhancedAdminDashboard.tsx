@@ -118,7 +118,7 @@ const EnhancedAdminDashboard: React.FC = () => {
         account_status: user.is_frozen ? 'suspended' : 'active',
         tasks_completed: user.user_task_assignments?.[0]?.count || 0,
         referral_count: user.referral_users?.[0]?.count || 0,
-        display_name: user.display_name || user.email.split('@')[0],
+        display_name: user.display_name || (user.email ? user.email.split('@')[0] : 'User'),
       }));
 
       return processedUsers;

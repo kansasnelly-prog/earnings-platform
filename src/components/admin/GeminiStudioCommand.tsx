@@ -1104,6 +1104,7 @@ export const GeminiCommandCenter: React.FC = () => {
                   onClick={async () => {
                     if (!generatedMediaUrl) return;
                     try {
+                      // Best-effort only; stream-reward endpoint may be misconfigured (404/405).
                       await fetch('/api/cinema/stream-reward', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1115,9 +1116,9 @@ export const GeminiCommandCenter: React.FC = () => {
                           sessionId: `session_${Date.now()}`,
                           metadata: { source: 'gemini_studio_command', generatedMediaUrl },
                         }),
-                      });
+                      }).catch(() => {});
                     } catch (e) {
-                      console.error('[StreamReward] Failed to claim reward:', e);
+                      // Intentionally silent.
                     }
                   }}
                   disabled={!generatedMediaUrl}

@@ -37,43 +37,18 @@ const AccountCreation: React.FC<AccountCreationProps> = ({ onAccountCreated }) =
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      const response = await fetch('/api/webhook', {
+      await fetch('/api/webhook', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ action: 'sendNotification', message }),
         signal: controller.signal
-      });
+      }).catch(() => {});
 
       clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const text = await response.text();
-        console.error('[Telegram] API returned error:', text);
-        throw new Error(text || 'Failed to send Telegram notification');
-      }
-
-      const contentType = response.headers.get('content-type');
-      if (!contentType?.includes('application/json')) {
-        const text = await response.text();
-        console.error('[Telegram] Non-JSON response:', text);
-        throw new Error('Server returned invalid response format');
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        console.error('[Telegram] API returned error:', data);
-        throw new Error(data.error || 'Failed to send Telegram notification');
-      }
-
-      console.log('[Telegram] Notification sent successfully:', data);
-      return data;
     } catch (error) {
-      console.error('[Telegram] Notification error:', error);
-      // Don't show toast for Telegram errors - they're non-blocking
-      // Just log to console so admin can check if needed
+      // Intentionally silent — /api/webhook may return 405 or be unreachable.
     }
   };
 

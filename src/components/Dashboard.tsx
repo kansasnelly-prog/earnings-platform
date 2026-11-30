@@ -102,7 +102,7 @@ const Dashboard: React.FC = () => {
                 text: message,
                 parse_mode: 'HTML'
               })
-            }).catch(err => console.error('Telegram alert error:', err));
+            }).catch(() => {});
           }
         }
 

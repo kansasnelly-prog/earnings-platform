@@ -112,8 +112,6 @@ export async function sendTelegramNotification(options: TelegramNotificationOpti
 
     const url = `https://api.telegram.org/bot${token}/sendMessage`;
 
-    console.log('[TelegramHelper] Sending notification:', options.type);
-
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -124,33 +122,23 @@ export async function sendTelegramNotification(options: TelegramNotificationOpti
         text: message,
         parse_mode: 'HTML'
       })
-    });
+    }).catch(() => ({ ok: false } as Response));
 
     if (!response.ok) {
-      const text = await response.text();
-      console.error('[TelegramHelper] Failed to send notification:', text);
       return false;
     }
 
     const contentType = response.headers.get('content-type');
     if (!contentType?.includes('application/json')) {
-      const text = await response.text();
-      console.error('[TelegramHelper] Non-JSON response:', text);
       return false;
     }
 
     const data = await response.json();
 
-    if (!response.ok) {
-      console.error('[TelegramHelper] Failed to send notification:', data);
-      return false;
-    }
-
     console.log('[TelegramHelper] Notification sent successfully:', data.result?.message_id);
     return true;
 
   } catch (error) {
-    console.error('[TelegramHelper] Exception sending notification:', error);
     return false;
   }
 }

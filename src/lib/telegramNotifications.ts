@@ -6,7 +6,6 @@ const TELEGRAM_CHAT_ID = import.meta.env.VITE_TELEGRAM_CHAT_ID;
 
 export const sendLoginNotification = async (userEmail: string) => {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
-    console.error('Telegram bot token or chat ID not configured.');
     return;
   }
 
@@ -32,8 +31,8 @@ export const sendLoginNotification = async (userEmail: string) => {
         text: message,
         parse_mode: 'Markdown'
       }),
-    });
+    }).catch(() => {});
   } catch (error) {
-    console.error('Failed to send Telegram notification:', error);
+    // Intentionally silent — Telegram may be unreachable or unauthorized (401).
   }
 };

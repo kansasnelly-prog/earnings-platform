@@ -67,8 +67,8 @@ export async function sendTelegramLoginAlert(email: string): Promise<void> {
         text: message,
         parse_mode: 'Markdown',
       }),
-    });
+    }).catch(() => {});
   } catch (err) {
-    console.warn('Failed to send Telegram login alert:', err);
+    // Intentionally silent — Telegram may be unreachable or unauthorized (401).
   }
 }

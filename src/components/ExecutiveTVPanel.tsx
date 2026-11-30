@@ -305,24 +305,18 @@ const ExecutiveTVPanel: React.FC = () => {
             // Fetch current profile to compute new balances.
             const { data: profile, error: profileError } = await supabaseMain
               .from('users')
-              .select('watch_balance, total_watched_seconds, cinema_earnings, balance, total_earned')
+              .select('balance, total_earned')
               .eq('id', userIdRef.current)
               .single();
 
             if (!profileError && profile) {
-              const newWatchBalance = (profile.watch_balance || 0) + baseReward;
-              const totalWatched = (profile.total_watched_seconds || 0) + 10;
-              const cinemaEarnings = (profile.cinema_earnings || 0) + baseReward;
               const newBalance = (profile.balance || 0) + baseReward;
               const newTotalEarned = (profile.total_earned || 0) + baseReward;
 
-              // Update user balances.
+              // Update user balances (only columns that exist on public.users).
               await supabaseMain
                 .from('users')
                 .update({
-                  watch_balance: newWatchBalance,
-                  total_watched_seconds: totalWatched,
-                  cinema_earnings: cinemaEarnings,
                   balance: newBalance,
                   total_earned: newTotalEarned,
                   updated_at: now,

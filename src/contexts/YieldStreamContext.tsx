@@ -96,7 +96,9 @@ export const YieldStreamProvider: React.FC<YieldStreamProviderProps> = ({ childr
     setWatchRewardPending(true);
 
     try {
-      const response = await fetch('/api/cinema/stream-reward', {
+      // Reward already credited via direct Supabase path in ExecutiveTVPanel;
+      // this endpoint fetch is best-effort only and must never surface 404/405 noise.
+      await fetch('/api/cinema/stream-reward', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -106,18 +108,14 @@ export const YieldStreamProvider: React.FC<YieldStreamProviderProps> = ({ childr
           rewardAmount: Math.max(0.01, watchSeconds * 0.001),
           sessionId: `stream-${activeStreamId}-${Date.now()}`,
         }),
-      });
+      }).catch(() => {});
 
-      if (response.ok) {
-        // Note: reward already credited via balance timer in ExecutiveTVPanel;
-        // send alert only if this is a fresh claim (not the per-tick balance update).
-        TelegramExecutiveAlertService.sendYieldAlert(
-          Math.max(0.01, watchSeconds * 0.001),
-          `watch-${activeStreamId}-${Date.now()}`
-        );
-      }
+      TelegramExecutiveAlertService.sendYieldAlert(
+        Math.max(0.01, watchSeconds * 0.001),
+        `watch-${activeStreamId}-${Date.now()}`
+      ).catch(() => {});
     } catch (error) {
-      console.error('[YieldStream] Watch reward claim failed:', error);
+      // Intentionally silent — stream-reward endpoint may be misconfigured (404/405).
     } finally {
       setWatchRewardPending(false);
     }

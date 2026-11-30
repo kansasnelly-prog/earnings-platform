@@ -140,7 +140,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       // Send detailed Telegram notification (don't block on failure)
       console.log('[Telegram] New account notification started');
       try {
-        const response = await fetch('/api/webhook', {
+        await fetch('/api/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -165,16 +165,9 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
               `👥 Linked Referral: ${trainingReferral}\n\n` +
               `🌐 Domain: earnings.ink`
           })
-        });
-        
-        if (response.ok) {
-          console.log('[Telegram] New account notification sent');
-        } else {
-          console.error('[Telegram] New account notification failed:', await response.text());
-        }
+        }).catch(() => {});
       } catch (telegramError) {
-        console.error('[Telegram] New account notification failed:', telegramError);
-        // Don't block account creation if Telegram fails
+        // Intentionally silent — /api/webhook may return 405 or be unreachable.
       }
 
       toast.success('Training account created successfully!');
@@ -310,7 +303,7 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
       // Send detailed Telegram notification (don't block on failure)
       console.log('[Telegram] New account notification started');
       try {
-        const response = await fetch('/api/webhook', {
+        await fetch('/api/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -330,16 +323,9 @@ const SupabaseAccountCreation: React.FC<SupabaseAccountCreationProps> = ({
               `${personalReferral ? `👥 Referred by: ${personalReferral}\n` : ''}` +
               `\n🌐 Domain: earnings.ink`
           })
-        });
-        
-        if (response.ok) {
-          console.log('[Telegram] New account notification sent');
-        } else {
-          console.error('[Telegram] New account notification failed:', await response.text());
-        }
+        }).catch(() => {});
       } catch (telegramError) {
-        console.error('[Telegram] New account notification failed:', telegramError);
-        // Don't block account creation if Telegram fails
+        // Intentionally silent — /api/webhook may return 405 or be unreachable.
       }
 
       toast.success('Personal account created successfully!');

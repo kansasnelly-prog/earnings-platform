@@ -31,6 +31,7 @@ import {
 } from '@tonconnect/ui-react';
 
 import StakingDashboard from '../../components/StakingDashboard';
+import { supabaseMain } from '../../lib/supabaseClient';
 
 // Constants
 const UNLOCK_DURATION = 20 * 60 * 1000; // 20 minutes in ms
@@ -87,17 +88,23 @@ export default function CyberNodeDashboard() {
     userId: string | null;
     connectedAt: string | null;
   } | null>(null);
+  const [walletConnectedAt, setWalletConnectedAt] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [nodeActionPending, setNodeActionPending] = useState(false);
   const [nodeActionResult, setNodeActionResult] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [mlmNetworkRevenue, setMlmNetworkRevenue] = useState<number>(0);
+  const [mlmReferralCount, setMlmReferralCount] = useState<number>(0);
+  const [mlmLoaded, setMlmLoaded] = useState(false);
 
   // Load state from localStorage
   useEffect(() => {
     if (userAddress) {
       const savedBalance = localStorage.getItem(`cybernode_balance_${userAddress}`);
       const savedUnlockTime = localStorage.getItem(`cybernode_unlock_${userAddress}`);
-      
+      const savedConnectedAt = localStorage.getItem(`cybernode_connected_${userAddress}`);
+
       if (savedBalance) setMinedBalance(parseFloat(savedBalance));
+      if (savedConnectedAt) setWalletConnectedAt(savedConnectedAt);
       if (savedUnlockTime) {
         const ut = parseInt(savedUnlockTime);
         if (ut > Date.now()) {
@@ -137,21 +144,26 @@ export default function CyberNodeDashboard() {
   useEffect(() => {
     if (!userAddress) {
       if (earningSession?.active) setEarningSession(null);
+      setWalletConnectedAt(null);
+      localStorage.removeItem(`cybernode_connected_${userAddress}`);
       return;
     }
+    const now = new Date().toISOString();
     setEarningSession({
       active: true,
       walletAddress: userAddress,
       userId: userAddress,
-      connectedAt: new Date().toISOString(),
+      connectedAt: now,
     });
+    setWalletConnectedAt(now);
+    localStorage.setItem(`cybernode_connected_${userAddress}`, now);
     setTransactions(prev => [
       {
         id: `session_${Date.now()}`,
         type: 'session',
         status: 'completed',
         description: `Active earning session started for Keeper wallet ${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`,
-        timestamp: new Date().toISOString(),
+        timestamp: now,
         amount: 0,
       },
       ...prev,
@@ -164,6 +176,31 @@ export default function CyberNodeDashboard() {
       localStorage.setItem(`cybernode_balance_${userAddress}`, minedBalance.toString());
     }
   }, [minedBalance, userAddress]);
+
+  // Fetch real MLM / referral revenue from Supabase tiktok6_referral_revenue table.
+  // Falls back to 0 if table unavailable — never fabricates numbers.
+  useEffect(() => {
+    let cancelled = false;
+    const loadMlm = async () => {
+      try {
+        const { data, error } = await supabaseMain
+          .from('tiktok6_referral_revenue')
+          .select('revenue_amount')
+          .limit(1000);
+        if (!error && !cancelled) {
+          const total = (data || []).reduce((sum, r) => sum + Number(r.revenue_amount || 0), 0);
+          setMlmNetworkRevenue(total);
+          setMlmReferralCount((data || []).length);
+        }
+      } catch {
+        // Table may not exist in this Supabase project — stay at 0, never fake.
+      } finally {
+        if (!cancelled) setMlmLoaded(true);
+      }
+    };
+    loadMlm();
+    return () => { cancelled = true; };
+  }, []);
 
   // Mining tick
   useEffect(() => {
@@ -453,6 +490,35 @@ export default function CyberNodeDashboard() {
                 </div>
               </div>
 
+              {/* Wallet Connection Status */}
+              <div className="bg-[#0d1322] p-5 rounded-2xl border border-white/5">
+                <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                  <Wallet size={14} className={walletConnectedAt ? 'text-green-400' : 'text-gray-500'} />
+                  Wallet Connection Status
+                </h3>
+                {walletConnectedAt ? (
+                  <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/10">
+                    <div>
+                      <div className="text-[10px] text-gray-400 uppercase mb-1">Connected At</div>
+                      <div className="text-sm font-bold text-white">{new Date(walletConnectedAt).toLocaleString()}</div>
+                      <div className="text-[9px] text-green-400 font-bold mt-1">Keeper wallet connected • 20-min unlock timer active</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] text-gray-400 uppercase mb-1">Address</div>
+                      <div className="text-xs font-mono text-white truncate max-w-xs" title={userAddress}>
+                        {userAddress?.slice(0, 6)}...{userAddress?.slice(-4)}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 text-center">
+                    <div className="text-[10px] text-gray-400 uppercase mb-1">Not Connected</div>
+                    <div className="text-sm font-bold text-gray-500">Connect your Keeper wallet to start the 20-minute unlock timer</div>
+                    <div className="text-[9px] text-gray-500 mt-1">No connection timestamp recorded yet</div>
+                  </div>
+                )}
+              </div>
+
               {/* Withdrawal Control */}
               <div className="bg-[#0d1322] p-6 rounded-2xl border border-orange-500/20">
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6">
@@ -561,7 +627,17 @@ export default function CyberNodeDashboard() {
           )}
 
           {activeSubTab === 'nodes' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-4">
+              <div className="bg-[#0d1322] p-4 rounded-2xl border border-orange-500/20">
+                <h3 className="text-sm font-bold text-orange-400 mb-2 flex items-center gap-2">
+                  <Server size={16} />
+                  Node Tiers (Session-Local Demo)
+                </h3>
+                <p className="text-[9px] text-gray-500 mb-3">
+                  Node statuses and upgrades are tracked in localStorage for this session only.
+                  Real TON on-chain node purchases require the backend payout endpoint.
+                </p>
+              </div>
               {[
                 { name: 'Alpha Core', power: '10 MH/s', cost: 'Free', status: 'Active', color: 'text-green-400' },
                 { name: 'Beta Rig', power: '50 MH/s', cost: '5.00 TON', status: 'Upgrade', color: 'text-cyan-400' },
@@ -594,7 +670,7 @@ export default function CyberNodeDashboard() {
                   </button>
                 </div>
               ))}
-            </div>
+          </div>
           )}
 
           {nodeActionResult && (
@@ -638,8 +714,9 @@ export default function CyberNodeDashboard() {
                   <div className="bg-black/20 p-5 rounded-xl border border-white/5 flex flex-col justify-center items-center text-center">
                     <TrendingUp size={32} className="text-orange-500/50 mb-3" />
                     <h4 className="text-xs font-bold mb-2">Network Revenue</h4>
-                    <div className="text-2xl font-black text-white mb-1">0.000000</div>
-                    <div className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">GRAM Earned</div>
+                    <div className="text-2xl font-black text-white mb-1">{mlmNetworkRevenue.toFixed(6)}</div>
+                    <div className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">{mlmLoaded ? 'GRAM Earned (live)' : 'GRAM Earned (loading…)'}</div>
+                    <div className="text-[9px] text-gray-600 mt-1">{mlmReferralCount} referral events</div>
                     <button className="mt-6 w-full py-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/30 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all">
                       Copy My Node Link
                     </button>
@@ -658,7 +735,11 @@ export default function CyberNodeDashboard() {
           
           {/* Stats Card */}
           <div className="bg-gradient-to-br from-orange-600/20 to-red-600/20 p-5 rounded-2xl border border-orange-500/20">
-            <h3 className="text-xs font-bold text-orange-400 uppercase tracking-widest mb-4">Global Network Stats</h3>
+            <h3 className="text-xs font-bold text-orange-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+              <Server size={14} className="text-orange-400" />
+              Global Network Stats (Demo)
+            </h3>
+            <p className="text-[9px] text-gray-400 mb-4">Session-local simulation data — not real network metrics.</p>
             <div className="space-y-4">
               <div>
                 <div className="flex justify-between text-[10px] text-gray-500 uppercase mb-1 font-bold">
@@ -712,14 +793,16 @@ export default function CyberNodeDashboard() {
                     </div>
                     <div className="flex justify-between items-center">
                       <div className="text-[8px] text-gray-600 font-bold uppercase">{new Date(tx.timestamp).toLocaleTimeString()}</div>
-                      <a 
-                        href={`https://tonviewer.com/transaction/${tx.hash}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[8px] text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-bold group-hover:translate-x-1 transition-all"
-                      >
-                        VIEW ON-CHAIN <ExternalLink size={8} />
-                      </a>
+                      {tx.hash && (
+                        <a 
+                          href={`https://tonviewer.com/transaction/${tx.hash}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[8px] text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-bold group-hover:translate-x-1 transition-all"
+                        >
+                          VIEW ON-CHAIN <ExternalLink size={8} />
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))

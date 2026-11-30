@@ -95,9 +95,6 @@ const ExecutiveTVPanel: React.FC = () => {
   // stream-reward endpoint returns 405/errors. Reset on successful reward or manual refresh.
   const [rewardBackoff, setRewardBackoff] = useState(false);
   const [rewardBackoffUntil, setRewardBackoffUntil] = useState(0);
-  // Tracks whether the YouTube container div is mounted in the DOM so the
-  // player init effect can re-run once ref.current is available.
-  const [ytReady, setYtReady] = useState(false);
   // Cinema section is EXPANDED by default so the default channel autoplays the moment the dashboard loads.
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   // Executive Solana Vault: COLLAPSED by default so the vault stays compact until the user taps "Show".
@@ -373,9 +370,54 @@ const ExecutiveTVPanel: React.FC = () => {
     setHasError(false);
     setIsLoading(channel.type !== 'youtube');
     setAutoplayBlocked(false);
+    setIsPlaying(false);
+    // Reset video element state for non-YouTube types so the new src loads cleanly.
+    const video = videoRef.current;
+    if (video && channel.type !== 'youtube') {
+      video.pause();
+      video.src = '';
+      video.removeAttribute('src');
+      video.load();
+    }
     if (hlsRef.current) {
       try { hlsRef.current.destroy(); } catch { /* noop */ }
       hlsRef.current = null;
+    }
+    // Trigger playback of the new channel immediately.
+    void tryPlayNewChannel(channel.type, channel.url);
+  }, []);
+
+  // Immediately load and play a newly selected channel. Used by switchChannel so
+  // clicking a channel pill starts playback without waiting for the effect cycle.
+  const tryPlayNewChannel = useCallback(async (type: 'hls' | 'youtube' | 'mp4', url: string) => {
+    if (type === 'youtube') {
+      // YouTube player init is handled by the dedicated effect; just mark loading done.
+      setIsLoading(false);
+      setHasError(false);
+      setIsPlaying(true);
+      return;
+    }
+    const video = videoRef.current;
+    if (!video) return;
+    try {
+      if (type === 'mp4') {
+        video.src = url;
+        video.muted = false;
+        video.volume = TARGET_VOLUME;
+        video.load();
+        await video.play();
+        setIsPlaying(true);
+        setIsMuted(false);
+        setAutoplayBlocked(false);
+        fadeAudio(video);
+      } else if (type === 'hls') {
+        // HLS is initialized by the stream effect; play will be triggered on MANIFEST_PARSED.
+        video.muted = false;
+        video.volume = TARGET_VOLUME;
+      }
+    } catch {
+      setAutoplayBlocked(true);
+      setIsPlaying(false);
     }
   }, []);
 
@@ -605,20 +647,17 @@ const ExecutiveTVPanel: React.FC = () => {
             rel: 0,
             modestbranding: 1,
             controls: 1,
+            mute: 0,
           },
           events: {
             onReady: (event: any) => {
               try {
                 event.target.setVolume(YT_TARGET_VOLUME);
                 event.target.playVideo();
+                // Attempt to unmute on ready (browser may still block, handled by handleTapToUnmute fallback)
+                try { event.target.unMute(); setIsMuted(false); setAutoplayBlocked(false); } catch { /* noop */ }
               } catch { /* player not interactive yet */ }
-              // Note: unMute() is intentionally omitted from onReady because
-              // Telegram WebViews block automatic unmute. Use handleTapToUnmute
-              // for user-initiated unmute instead (follows platform policy).
               setIsPlaying(true);
-              // Do NOT setIsMuted(false) here - the player may still be muted
-              // due to Telegram autoplay policies. The handleTapToUnmute function
-              // will properly unmute on user tap.
               setIsLoading(false);
             },
             onError: () => {
@@ -647,7 +686,7 @@ const ExecutiveTVPanel: React.FC = () => {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamType, streamUrl, isCollapsed, ytReady]);
+  }, [streamType, streamUrl, isCollapsed]);
 
   const handlePlayPause = useCallback(() => {
     if (streamType === 'youtube') {
@@ -1034,7 +1073,7 @@ const ExecutiveTVPanel: React.FC = () => {
         {streamType === 'youtube' ? (
           <div
             key={streamUrl}
-            ref={el => { ytContainerRef.current = el; setYtReady(!!el); }}
+            ref={el => { ytContainerRef.current = el; }}
             className="w-full h-full"
             title="NELLY'S TV YouTube Live"
           />

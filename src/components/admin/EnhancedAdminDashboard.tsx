@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { toast } from '../ui/use-toast';
@@ -60,6 +60,21 @@ interface RealWithdrawal {
   rejection_reason?: string;
 }
 
+interface RealTask {
+  id: string;
+  user_id: string;
+  task_number: number;
+  reward: number;
+  status: string;
+  product_name?: string;
+  product_image?: string;
+  product_price?: number;
+  task_set?: number;
+  description?: string;
+  created_at: string;
+  completed_at?: string | null;
+}
+
 interface RealStats {
   totalUsers: number;
   totalPayouts: number;
@@ -84,6 +99,34 @@ const EnhancedAdminDashboard: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [taskStatusFilter, setTaskStatusFilter] = useState<string>('all');
+  const [settings, setSettings] = useState<Record<string, boolean | number | string>>({
+    cinema_rewards_enabled: true,
+    stream_reward_enabled: false,
+    daily_checkin_enabled: true,
+    quest_system_enabled: false,
+    tap_to_mine_enabled: false,
+    max_daily_reward: 50,
+    task_cooldown_seconds: 30,
+    withdrawal_min_amount: 5,
+    referral_commission_percent: 10,
+  });
+  const [tabScrollLeft, setTabScrollLeft] = useState(0);
+
+  const tabNavRef = useRef<HTMLDivElement>(null);
+
+  const scrollTabs = (direction: 'left' | 'right') => {
+    const el = tabNavRef.current;
+    if (!el) return;
+    const scrollAmount = el.clientWidth * 0.8;
+    el.scrollBy({ left: direction === 'left' ? -scrollAmount : scrollAmount, behavior: 'smooth' });
+  };
+
+  const handleTabScroll = () => {
+    const el = tabNavRef.current;
+    if (!el) return;
+    setTabScrollLeft(el.scrollLeft);
+  };
 
   const [stats, setStats] = useState<RealStats>({
     totalUsers: 0, totalPayouts: 0, pendingPayouts: 0, totalBalance: 0,
@@ -93,6 +136,7 @@ const EnhancedAdminDashboard: React.FC = () => {
 
   const [users, setUsers] = useState<RealUser[]>([]);
   const [withdrawals, setWithdrawals] = useState<RealWithdrawal[]>([]);
+  const [tasks, setTasks] = useState<RealTask[]>([]);
   const [selectedUser, setSelectedUser] = useState<RealUser | null>(null);
   const [showUserModal, setShowUserModal] = useState(false);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
@@ -249,12 +293,24 @@ const EnhancedAdminDashboard: React.FC = () => {
         .from('withdrawals')
         .select('*')
         .order('created_at', { ascending: false });
-      
+    
       if (withdrawalsError) {
         console.error('[Admin] Withdrawals fetch error:', withdrawalsError);
       } else {
         console.log('[Admin] Loaded', withdrawalsData?.length || 0, 'withdrawals');
         setWithdrawals(withdrawalsData || []);
+      }
+
+      // Fetch tasks from Supabase
+      const { data: tasksData, error: tasksError } = await supabase
+        .from('tasks')
+        .select('*')
+        .order('task_number', { ascending: true });
+
+      if (tasksError) {
+        console.error('[Admin] Tasks fetch error:', tasksError);
+      } else {
+        setTasks(tasksData || []);
       }
       
       // Calculate stats
@@ -377,6 +433,26 @@ const EnhancedAdminDashboard: React.FC = () => {
   const handleRefresh = () => {
     setIsRefreshing(true);
     loadData(true);
+  };
+
+  const handleToggleTaskStatus = async (taskId: string, currentStatus: string) => {
+    const nextStatus = currentStatus === 'completed' ? 'active' : 'completed';
+    try {
+      const { error } = await supabase
+        .from('tasks')
+        .update({
+          status: nextStatus,
+          completed_at: nextStatus === 'completed' ? new Date().toISOString() : null,
+        })
+        .eq('id', taskId);
+
+      if (error) throw error;
+
+      setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: nextStatus, completed_at: nextStatus === 'completed' ? new Date().toISOString() : null } : t));
+      toast({ title: 'Task updated', description: `Task status set to ${nextStatus}` });
+    } catch (err) {
+      toast({ title: 'Error', description: 'Failed to update task status', variant: 'destructive' });
+    }
   };
 
   const handleLogout = async () => {
@@ -756,8 +832,16 @@ const EnhancedAdminDashboard: React.FC = () => {
 
       {/* Navigation Tabs */}
       <div className="bg-slate-800/50 backdrop-blur-sm border-b border-slate-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex space-x-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div
+            ref={tabNavRef}
+            className="flex flex-nowrap overflow-x-auto whitespace-nowrap py-3 gap-1 pb-1 scroll-smooth admin-tab-scroll custom-scrollbar"
+            onScroll={handleTabScroll}
+            style={{
+              scrollbarWidth: 'thin',
+              scrollbarColor: '#475569 #1e293b',
+            }}
+          >
             {[
               { id: 'overview', label: 'Overview', icon: LayoutDashboard },
               { id: 'users', label: 'Users', icon: Users },
@@ -776,17 +860,34 @@ const EnhancedAdminDashboard: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                className={`flex items-center space-x-2 py-3 px-2 border-b-2 border-transparent font-medium text-sm shrink-0 transition-colors ${
                   activeTab === tab.id
                     ? 'border-blue-500 text-blue-400'
-                    : 'border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-600'
+                    : 'text-slate-400 hover:text-slate-300 hover:border-slate-600/50'
                 }`}
               >
                 <tab.icon className="w-4 h-4" />
-                <span>{tab.label}</span>
+                <span className="whitespace-nowrap">{tab.label}</span>
               </button>
             ))}
-          </nav>
+          </div>
+          {/* Scroll affordance buttons */}
+          {tabScrollLeft > 0 && (
+            <button
+              onClick={() => scrollTabs('left')}
+              className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-slate-800/90 to-transparent px-3 flex items-center hover:bg-gradient-to-r hover:from-slate-800 hover:to-transparent transition-colors z-10"
+              aria-label="Scroll tabs left"
+            >
+              <ChevronLeft className="w-5 h-5 text-slate-300" />
+            </button>
+          )}
+          <button
+            onClick={() => scrollTabs('right')}
+            className="absolute right-0 top-0 bottom-0 bg-gradient-to-l from-slate-800/90 to-transparent px-3 flex items-center hover:bg-gradient-to-l hover:from-slate-800 hover:to-transparent transition-colors z-10"
+            aria-label="Scroll tabs right"
+          >
+            <ChevronLeft className="w-5 h-5 text-slate-300 rotate-180" />
+          </button>
         </div>
       </div>
 
@@ -1028,6 +1129,136 @@ const EnhancedAdminDashboard: React.FC = () => {
               </div>
             )}
 
+            {/* Tasks Tab */}
+            {activeTab === 'tasks' && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row justify-between items-end gap-4">
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">Task Management</h2>
+                    <p className="text-slate-400 text-sm">Manage platform tasks, rewards, and status.</p>
+                  </div>
+                  <select
+                    aria-label="Filter task status"
+                    value={taskStatusFilter}
+                    onChange={(e) => setTaskStatusFilter(e.target.value)}
+                    className="bg-slate-700 border-slate-600 text-white px-3 py-2 rounded-md text-sm"
+                  >
+                    <option value="all">All Status</option>
+                    <option value="locked">Locked</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-slate-700">
+                            <th className="text-left p-4 font-medium text-slate-300">Task #</th>
+                            <th className="text-left p-4 font-medium text-slate-300">User</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Reward</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Status</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Set</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Description</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Created</th>
+                            <th className="text-left p-4 font-medium text-slate-300">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tasks
+                            .filter(t => taskStatusFilter === 'all' || t.status === taskStatusFilter)
+                            .map((task) => {
+                              const user = users.find(u => u.id === task.user_id);
+                              return (
+                                <tr key={task.id} className="border-b border-slate-700 hover:bg-slate-700/50">
+                                  <td className="p-4 font-mono text-slate-300">#{task.task_number}</td>
+                                  <td className="p-4">
+                                    <div>
+                                      <p className="text-sm font-medium text-white">{user?.display_name || 'Unknown'}</p>
+                                      <p className="text-xs text-slate-400">{user?.email || user?.id || '—'}</p>
+                                    </div>
+                                  </td>
+                                  <td className="p-4">
+                                    <p className="font-mono text-white">${(task.reward || 0).toFixed(2)}</p>
+                                  </td>
+                                  <td className="p-4">
+                                    <Badge
+                                      variant={
+                                        task.status === 'completed' ? 'default' :
+                                        task.status === 'active' ? 'secondary' : 'outline'
+                                      }
+                                    >
+                                      {task.status}
+                                    </Badge>
+                                  </td>
+                                  <td className="p-4">
+                                    <p className="text-sm text-slate-300">{task.task_set || 1}</p>
+                                  </td>
+                                  <td className="p-4">
+                                    <p className="text-sm text-slate-300 truncate max-w-xs" title={task.description || ''}>
+                                      {task.description || 'No description'}
+                                    </p>
+                                  </td>
+                                  <td className="p-4">
+                                    <p className="text-xs text-slate-400">{new Date(task.created_at).toLocaleDateString()}</p>
+                                  </td>
+                                  <td className="p-4">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleToggleTaskStatus(task.id, task.status)}
+                                      className={`border-slate-600 text-slate-300 hover:bg-slate-700 ${task.status === 'completed' ? 'text-green-400 border-green-600/50 hover:bg-green-600/10' : 'text-blue-400 border-blue-600/50 hover:bg-blue-600/10'}`}
+                                    >
+                                      {task.status === 'completed' ? 'Reopen' : 'Complete'}
+                                    </Button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          {tasks.length === 0 && (
+                            <tr>
+                              <td colSpan={8} className="p-8 text-center text-slate-400">
+                                No tasks found.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <Card className="bg-slate-800/50 border-slate-700">
+                    <CardContent className="p-6">
+                      <div className="text-2xl font-bold text-white">{tasks.length}</div>
+                      <p className="text-xs text-slate-400">Total Tasks</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-slate-800/50 border-slate-700">
+                    <CardContent className="p-6">
+                      <div className="text-2xl font-bold text-green-400">{tasks.filter(t => t.status === 'completed').length}</div>
+                      <p className="text-xs text-slate-400">Completed</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-slate-800/50 border-slate-700">
+                    <CardContent className="p-6">
+                      <div className="text-2xl font-bold text-blue-400">{tasks.filter(t => t.status === 'active').length}</div>
+                      <p className="text-xs text-slate-400">Active</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-slate-800/50 border-slate-700">
+                    <CardContent className="p-6">
+                      <div className="text-2xl font-bold text-slate-400">{tasks.filter(t => t.status === 'locked').length}</div>
+                      <p className="text-xs text-slate-400">Locked</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            )}
+
             {/* Withdrawals Tab */}
             {activeTab === 'withdrawals' && (
               <div className="space-y-6">
@@ -1100,7 +1331,8 @@ const EnhancedAdminDashboard: React.FC = () => {
                                       <RefreshCw className="w-3 h-3 animate-spin" />
                                     ) : (
                                       <CheckCircle className="w-3 h-3" />
-                                    )}
+                      )}
+
                                   </Button>
                                 )}
                               </td>
@@ -1270,13 +1502,107 @@ const EnhancedAdminDashboard: React.FC = () => {
 
             {/* Settings Tab */}
             {activeTab === 'settings' && (
-              <Card className="bg-slate-800/50 border-slate-700">
-                <CardContent className="p-8 text-center">
-                  <Settings className="w-16 h-16 text-slate-500 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-white mb-2">Admin Settings</h3>
-                  <p className="text-slate-400">Admin settings interface coming soon...</p>
-                </CardContent>
-              </Card>
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl font-semibold text-white">Admin Settings</h2>
+                  <p className="text-slate-400 text-sm">Platform configuration and feature toggles.</p>
+                </div>
+
+                {/* Feature Toggles */}
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white">Feature Toggles</CardTitle>
+                    <p className="text-slate-400 text-sm">Enable or disable platform features.</p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {[
+                      { key: 'cinema_rewards_enabled', label: 'Cinema Rewards', desc: 'Enable cinema/stream reward payouts' },
+                      { key: 'stream_reward_enabled', label: 'Stream Reward', desc: 'Enable /api/cinema/stream-reward endpoint' },
+                      { key: 'daily_checkin_enabled', label: 'Daily Check-In', desc: 'Enable 7-day daily rewards streak' },
+                      { key: 'quest_system_enabled', label: 'Quest System', desc: 'Enable quest/milestone claims' },
+                      { key: 'tap_to_mine_enabled', label: 'Tap-to-Mine', desc: 'Enable tap-to-mine threshold mechanic' },
+                    ].map((feature) => (
+                      <div key={feature.key} className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg">
+                        <div>
+                          <p className="text-sm font-medium text-white">{feature.label}</p>
+                          <p className="text-xs text-slate-400">{feature.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => setSettings(prev => ({ ...prev, [feature.key]: !(prev[feature.key] as boolean) }))}
+                          className={`w-14 h-7 rounded-full transition-colors ${(settings[feature.key] as boolean) ? 'bg-blue-600' : 'bg-slate-600'} flex items-center ${(settings[feature.key] as boolean) ? 'justify-end' : 'justify-start'} px-2`}
+                          aria-pressed={settings[feature.key] as boolean}
+                          role="switch"
+                        >
+                          <span className={`w-5 h-5 rounded-full bg-white transition-transform transform ${(settings[feature.key] as boolean) ? 'translate-x-4' : 'translate-x-1'}`} />
+                        </button>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                {/* Threshold & Reward Settings */}
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white">Reward & Threshold Settings</CardTitle>
+                    <p className="text-slate-400 text-sm">Configure platform limits and reward values.</p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {[
+                        { key: 'max_daily_reward', label: 'Max Daily Reward', type: 'number', suffix: '$', step: 1 },
+                        { key: 'task_cooldown_seconds', label: 'Task Cooldown', type: 'number', suffix: 's', step: 1 },
+                        { key: 'withdrawal_min_amount', label: 'Min Withdrawal', type: 'number', suffix: '$', step: 1 },
+                        { key: 'referral_commission_percent', label: 'Referral Commission', type: 'number', suffix: '%', step: 1 },
+                      ].map((setting) => (
+                        <div key={setting.key} className="flex flex-col gap-2">
+                          <label className="text-xs font-medium text-slate-300">{setting.label}</label>
+                          <input
+                            type="number"
+                            value={settings[setting.key] as number}
+                            onChange={(e) => {
+                              const val = parseFloat(e.target.value) || 0;
+                              setSettings(prev => ({ ...prev, [setting.key]: val }));
+                            }}
+                            className="bg-slate-700 border-slate-600 text-white px-3 py-2 rounded-md text-sm focus:outline-none focus:border-blue-500"
+                            step={setting.step}
+                          />
+                          <span className="text-xs text-slate-500">{setting.suffix}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Runtime Configuration Status */}
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white">Runtime Configuration</CardTitle>
+                    <p className="text-slate-400 text-sm">Non-secret feature configuration status.</p>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center justify-between text-sm p-2 bg-slate-700/30 rounded-lg">
+                      <span className="text-slate-300">Stream Reward Endpoint</span>
+                      <span className={`text-xs font-mono ${(settings.stream_reward_enabled as boolean) ? 'text-green-400' : 'text-red-400'}`}>
+                        {(settings.stream_reward_enabled as boolean) ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm p-2 bg-slate-700/30 rounded-lg">
+                      <span className="text-slate-300">Direct Supabase Rewards</span>
+                      <span className="text-xs font-mono text-green-400">Active</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm p-2 bg-slate-700/30 rounded-lg">
+                      <span className="text-slate-300">TON Payouts</span>
+                      <span className="text-xs font-mono text-yellow-400">Server-side only</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm p-2 bg-slate-700/30 rounded-lg">
+                      <span className="text-slate-300">Debug Logging</span>
+                      <span className={`text-xs font-mono ${import.meta.env.VITE_DEBUG === 'true' ? 'text-green-400' : 'text-slate-500'}`}>
+                        {import.meta.env.VITE_DEBUG === 'true' ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             )}
             {/* Training Products Tab */}
             {activeTab === 'catalog' && (
